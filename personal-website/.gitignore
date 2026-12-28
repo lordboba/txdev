@@ -41,3 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .superpowers/
+
+# Generated launch video
+/Tyler-Xiao-Twitter.mp4

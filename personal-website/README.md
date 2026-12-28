@@ -69,6 +69,10 @@ For film changes use `npm run test:film`. For an edit loop use `npm run test:wat
 
 The opening frame waits for interaction before requesting WebGL and the photo textures. A chapter link or restored scroll position also wakes the renderer. During the montage the 3D group stays hidden only while a decoded photograph fills the screen at full opacity.
 
+## Launch recording
+
+Run `npm run film:record` against a running production server with Chromium and FFmpeg installed. It scrubs the actual timeline, opens the project list featuring both UCLA games, moves through the gallery and encodes the result with the same supplied fanfare as the site. The local MP4 is ignored by Git. The Film review workflow can also produce a downloadable 14-day artifact on demand. Nothing posts to social media.
+
 ## Scripts
 
 ```bash

@@ -25,6 +25,7 @@
     "react-doctor": "react-doctor . --verbose",
     "react-doctor:score": "react-doctor . --score",
     "film:frames": "node scripts/capture-film.mjs && node scripts/film-card.mjs",
+    "film:record": "node scripts/record-launch.mjs",
     "film:check": "node scripts/check-film.mjs",
     "test:isolated": "node --test \"{components,content,lib}/**/*.test.{mjs,mts}\""
   },

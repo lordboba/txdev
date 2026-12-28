@@ -1,0 +1,67 @@
+name: Film review
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/film-review.yml'
+      - 'personal-website/scripts/record-launch.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: film-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  walkthrough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: personal-website
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      FILM_ORIGIN: http://127.0.0.1:3000
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: personal-website/package-lock.json
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - uses: actions/cache@v5
+        with:
+          path: personal-website/.next/cache
+          key: film-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            film-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json') }}-
+      - name: Build and start the site
+        run: |
+          npm run build
+          npm run start -- -H 127.0.0.1 > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 10 --retry-connrefused -fsS "$FILM_ORIGIN" -o /dev/null
+      - name: Install video encoder if needed
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Render walkthrough with the release soundtrack
+        run: |
+          npm run film:record
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of compact Tyler-Xiao-Twitter.mp4
+          ffmpeg -v error -xerror -i Tyler-Xiao-Twitter.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Twitter-walkthrough
+          path: personal-website/Tyler-Xiao-Twitter.mp4
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Check playback, fallbacks, touch and accessibility
+        run: npm run film:check
