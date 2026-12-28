@@ -22,6 +22,7 @@ Currently building AI DevX at Decagon. Previously Scale AI, SafetyKit, and Ramp.
 
 | Project                                                              | What it is                                                                             | Tech                                            |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [UCLA Simulator](https://uclasimulator.com/) | Explore a multiplayer 3D recreation of UCLA in the browser. | TypeScript, WebGL |
 | [UCLA Krillion](https://uclakrillion.dev/) | Seven daily trivia questions on a pixel art walk from the Hill to Royce Hall. | JavaScript, Canvas |
 | [Multiplayer Card Games](https://35-lproject.vercel.app)             | Full-stack web application simulating the card games Fish and Viet Cong.               | TypeScript, Next.js, Vercel                     |
 | [StonksGame](https://github.com/lordboba/stonksgame)                 | Discord bot running live stock-trading simulations with leaderboards and analytics.    | Python, Discord.py, Alpha Vantage API           |

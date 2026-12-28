@@ -197,7 +197,7 @@ function mount(
   function startSound() {
     const request = ++soundRequest;
     scoreAligned = false;
-    if (!score.hasAttribute('src')) score.src = '/film/score.m4a';
+    if (!score.hasAttribute('src')) score.src = '/film/fanfare.mp3';
     score.currentTime = time;
     void score
       .play()

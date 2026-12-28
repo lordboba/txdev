@@ -1,6 +1,6 @@
 'use client';
 
-import '@fontsource/barlow-condensed/latin-800-italic.css';
+import '@fontsource/inter-tight/latin-700.css';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';

@@ -25,7 +25,7 @@ test('the film resolves real media, every project and only published writing', a
       if (file) assert.ok(existsSync('public' + file), file);
     assert.ok(!scene.image?.endsWith('.mp4'));
   }
-  assert.ok(existsSync('public/film/score.m4a'));
+  assert.ok(existsSync('public/film/fanfare.mp3'));
   const links = (id: string) =>
     scenes.find((s) => s.id === id)!.links.map((l) => l.href);
   assert.deepEqual(
@@ -50,11 +50,16 @@ test('the share card is a wide JPEG and the gallery contains no camera metadata'
   }
 });
 
-test('the Projects shot leads with a playable UCLA Krillion entry', () => {
+test('both featured UCLA games are playable and Krillion appears on the E', () => {
   const work = composeFilm([]).find((s) => s.id === 'work')!;
-  assert.equal(work.links[0].title, 'UCLA Krillion');
-  assert.equal(work.links[0].href, 'https://uclakrillion.dev/');
-  assert.equal(work.image, work.links[0].image);
+  assert.deepEqual(
+    work.links.slice(0, 2).map(({ title, href }) => [title, href]),
+    [
+      ['UCLA Simulator', 'https://uclasimulator.com/'],
+      ['UCLA Krillion', 'https://uclakrillion.dev/'],
+    ],
+  );
+  assert.equal(work.image, work.links[1].image);
   assert.deepEqual(work.inserts, ['/projects/ucla-krillion-walk.png']);
 });
 

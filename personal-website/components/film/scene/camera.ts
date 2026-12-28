@@ -161,7 +161,7 @@ const cuts = [
   [26.65, 57],
   [27.55, 60.5],
   [28.54, 62.3],
-  [35.5, 72],
+  [35.81, 72],
 ];
 export function dollyTime(seconds: number) {
   const i = Math.max(

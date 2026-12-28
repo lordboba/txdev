@@ -1,6 +1,6 @@
 'use client';
 
-import '@fontsource/barlow-condensed/latin-800-italic.css';
+import '@fontsource/inter-tight/latin-700.css';
 import { Monogram } from './Monogram';
 import Image from 'next/image';
 import { useCallback, useRef, useState } from 'react';
@@ -45,6 +45,31 @@ function Playback({ playing }: { playing: boolean }) {
         <path d="M6 4.5a1 1 0 0 1 1.53-.85l12 7.5a1 1 0 0 1 0 1.7l-12 7.5A1 1 0 0 1 6 19.5Z" />
       )}
     </svg>
+  );
+}
+
+function FeaturedGames({ links }: { links: Credit[] }) {
+  return (
+    <div className={styles.games}>
+      {links.slice(0, 2).map((link) => (
+        <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
+          {link.image && (
+            <span className={styles.cover}>
+              <Image
+                fill
+                sizes="(max-width: 620px) 44vw, 250px"
+                alt=""
+                src={link.image}
+              />
+            </span>
+          )}
+          <span>
+            {link.title}
+            <Arrow angle={-45} />
+          </span>
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -309,6 +334,9 @@ export function Film({
                   scene.title
                 )}
               </h2>
+              {scene.id === 'work' && !playing && (
+                <FeaturedGames links={scene.links} />
+              )}
               <div className={styles.actions}>
                 {intro ? (
                   <button onClick={play} className={styles.action}>
@@ -458,7 +486,8 @@ export function Film({
             </div>
             {panel ? (
               <div>
-                {panel.links.map((link) => (
+                {panel.id === 'work' && <FeaturedGames links={panel.links} />}
+                {panel.links.slice(panel.id === 'work' ? 2 : 0).map((link) => (
                   <CreditRow key={link.href} link={link} />
                 ))}
               </div>

@@ -43,6 +43,18 @@ export type SideProject = {
 
 export const projects: Project[] = [
   {
+    title: 'UCLA Simulator',
+    summary: 'Explore a 3D UCLA campus with friends.',
+    role: 'Creator',
+    description: 'Walk across a multiplayer recreation of UCLA in the browser.',
+    proof: 'Visit campus and meet other players in real time.',
+    proofLabel: 'Live game',
+    tech: ['TypeScript', 'WebGL'],
+    link: 'https://uclasimulator.com/',
+    linkLabel: 'Play UCLA Simulator',
+    image: '/film/campus.jpg',
+  },
+  {
     title: 'UCLA Krillion',
     summary:
       'Walk from the Hill to Royce Hall in seven daily trivia questions.',

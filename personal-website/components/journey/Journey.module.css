@@ -186,11 +186,10 @@
 }
 .info h1 {
   font:
-    italic 800 min(8.95vw, 16vh) / 0.85 'Barlow Condensed',
-    Impact,
+    700 min(6.15vw, 12vh) / 0.96 'Inter Tight',
+    Arial,
     sans-serif;
-  letter-spacing: -0.035em;
-  text-transform: uppercase;
+  letter-spacing: -0.055em;
   text-wrap: balance;
   text-shadow: 0 4px 32px #1201014d;
   animation: in 0.42s ease-out both;
@@ -315,7 +314,7 @@
     width: 86%;
   }
   .info h1 {
-    font-size: min(18.8vw, 11vh);
+    font-size: min(13.4vw, 8vh);
   }
   .info p {
     margin-top: 12px;
@@ -380,7 +379,7 @@
     bottom: 27%;
   }
   .info h1 {
-    font-size: min(8.8vw, 13.6vh);
+    font-size: min(6vw, 10vh);
   }
   .info p {
     font-size: 14px;
@@ -418,7 +417,7 @@
     bottom: 21%;
   }
   .info h1 {
-    font-size: min(15vw, 9.2vh);
+    font-size: min(11.5vw, 7vh);
   }
   .foot {
     bottom: 3vh;
@@ -435,6 +434,6 @@
     top: 1vh;
   }
   .info h1 {
-    font-size: min(8.45vw, 12vh);
+    font-size: min(5.9vw, 9.5vh);
   }
 }

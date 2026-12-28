@@ -4,7 +4,7 @@
   --side: clamp(24px, 4.5vw, 112px);
   --foot: max(4.5vh, env(safe-area-inset-bottom));
   --mono: var(--font-mono), monospace;
-  --display: 'Barlow Condensed', Impact, sans-serif;
+  --display: 'Inter Tight', Arial, sans-serif;
   font-family: 'Helvetica Neue', Arial, sans-serif;
   position: relative;
   height: calc(100dvh + clamp(7600px, 1200svh, 15000px));
@@ -233,18 +233,17 @@
 
 .caption h2,
 .panelHeader h2 {
-  font: italic 800 min(7.75vw, 14vh) / 0.89 var(--display);
-  letter-spacing: -0.028em;
-  text-transform: uppercase;
+  font: 700 min(6.4vw, 11vh) / 0.97 var(--display);
+  letter-spacing: -0.055em;
   text-wrap: balance;
   margin-left: -0.025em;
 }
 .screen[data-chapter='home'] .caption h2 {
-  font-size: min(14.5vw, 21vh);
-  letter-spacing: -0.035em;
-  line-height: 0.8;
+  font-size: min(11.4vw, 17.5vh);
+  letter-spacing: -0.065em;
+  line-height: 1.01;
 }
-/* A chapter title is wiped on along the slant of the type, like a cut. */
+/* Bring in the chapter title with the diagonal camera wipe. */
 .screen:not([data-chapter='home']) .caption h2 {
   animation: strike 0.55s cubic-bezier(0.2, 0.75, 0.27, 1) backwards;
 }
@@ -430,7 +429,7 @@
 }
 .panel {
   --gutter: clamp(22px, 4.5vw, 62px);
-  --heading: clamp(46px, 5vw, 68px);
+  --heading: clamp(32px, 6vw, 50px);
   --top: max(34px, env(safe-area-inset-top));
   --under: 26px;
   position: fixed;
@@ -453,6 +452,82 @@
       var(--top) + max(44px, var(--heading)) + var(--under) + 9px
     )
     9px;
+}
+.games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 18px);
+  margin: clamp(16px, 3.5vh, 32px) 0;
+  max-width: 502px;
+}
+.games a {
+  flex-direction: column;
+  align-items: stretch;
+  font: 700 clamp(14px, 1.2vw, 18px) / 1.2 var(--display);
+  letter-spacing: -0.025em;
+}
+.games a > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.games svg {
+  color: var(--red);
+  width: 16px;
+}
+.cover {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.cover img {
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.games a:is(:hover, :focus-visible) img {
+  transform: scale(1.045);
+}
+.caption .games {
+  width: min(100%, 38vw);
+  margin-bottom: 0;
+}
+.caption .games + .actions {
+  margin-top: 14px;
+}
+@media (max-aspect-ratio: 1/1) {
+  .caption .games {
+    width: 100%;
+    max-width: 54vh;
+  }
+}
+@media (max-height: 560px) and (aspect-ratio > 1/1),
+  (max-width: 740px) and (aspect-ratio > 1/1) {
+  .caption .games {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin-top: 8px;
+  }
+  .caption .games a {
+    min-height: 36px;
+  }
+  .caption .games a > span:last-child {
+    gap: 10px;
+  }
+  .caption .cover {
+    display: none;
+  }
+  .caption .games + .actions {
+    margin-top: 0;
+  }
+}
+@media (max-width: 375px) {
+  .games svg {
+    display: none;
+  }
 }
 .panel[open] {
   animation: enter 0.28s ease-out;
@@ -631,10 +706,10 @@
     bottom: calc(var(--foot) + 44px + clamp(16px, 3.4vh, 40px));
   }
   .caption h2 {
-    font-size: min(16vw, 11vh);
+    font-size: min(12vw, 8vh);
   }
   .screen[data-chapter='home'] .caption h2 {
-    font-size: min(26vw, 15vh);
+    font-size: min(20vw, 11.5vh);
   }
   .actions {
     margin-top: 22px;
@@ -855,9 +930,8 @@
 .list h1,
 .list h2 {
   font:
-    italic 800 clamp(42px, 8vw, 88px) / 1.1 'Barlow Condensed',
+    700 clamp(42px, 8vw, 88px) / 1.1 'Inter Tight',
     sans-serif;
-  text-transform: uppercase;
   letter-spacing: -0.04em;
   margin-bottom: 14px;
 }

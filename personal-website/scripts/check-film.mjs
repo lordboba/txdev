@@ -139,13 +139,13 @@ async function transport(page, requests) {
     () => document.querySelector('input').valueAsNumber > 0.45,
   );
   assert.equal(await page.evaluate(() => window.flyover.muted), true);
-  assert.ok(!requests.includes('/film/score.m4a'));
+  assert.ok(!requests.includes('/film/fanfare.mp3'));
   await button(page, 'Pause').click();
   await settle(page);
   await still(page);
   await button(page, 'Unmute').click();
   assert.ok(
-    !requests.includes('/film/score.m4a'),
+    !requests.includes('/film/fanfare.mp3'),
     'arming sound should not load media',
   );
   const start = await position(page);
@@ -154,7 +154,7 @@ async function transport(page, requests) {
     const score = document.querySelector('audio');
     return !score.muted && !score.paused && score.currentTime > t + 0.4;
   }, start);
-  assert.ok(requests.includes('/film/score.m4a'));
+  assert.ok(requests.includes('/film/fanfare.mp3'));
   assert.ok(
     await page.evaluate(
       () =>
@@ -223,7 +223,8 @@ async function transport(page, requests) {
   await seek(page, 34.95);
   await button(page, 'Play').click();
   await page.waitForFunction(
-    () => document.querySelector('input').valueAsNumber === 35.5,
+    (end) => document.querySelector('input').valueAsNumber === end,
+    runtime,
   );
   await button(page, 'Play').waitFor();
   await button(page, 'Mute').click();
@@ -449,7 +450,7 @@ async function dataSaver(page, requests) {
   assert.ok(
     !requests.some(
       (s) =>
-        s.endsWith('.mp4') || s.endsWith('.m4a') || s.startsWith('/journey/'),
+        s.endsWith('.mp4') || s.endsWith('.mp3') || s.startsWith('/journey/'),
     ),
   );
 }
@@ -496,7 +497,7 @@ async function decoderFailure(page) {
   await verifyCampus(page);
   // Hold back the first score request for a full second of picture.
   await page.route(
-    '**/film/score.m4a',
+    '**/film/fanfare.mp3',
     async (route) => {
       await page.waitForFunction(
         () => document.querySelector('input').valueAsNumber >= 25.9,
@@ -609,7 +610,7 @@ async function screening(page) {
       previous = 0,
       drift = 0;
     const chapters = new Set();
-    while (time < 35.5 && performance.now() - elapsed < 90000) {
+    while (time < runtime && performance.now() - elapsed < 90000) {
       await new Promise(requestAnimationFrame);
       time = input.valueAsNumber;
       if (time + 0.2 < previous) throw Error('Playback reversed at ' + time);

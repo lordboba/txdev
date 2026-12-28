@@ -22,10 +22,10 @@
     "film:check": "node scripts/check-film.mjs"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "5.3.1",
     "@fontsource/cormorant-garamond": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/inter-tight": "5.3.1",
     "@phosphor-icons/react": "2.1.10",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",

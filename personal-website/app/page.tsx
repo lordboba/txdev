@@ -6,7 +6,7 @@ import { getAllPostMeta } from '@/lib/blog';
 
 const title = 'Tyler Xiao';
 const description =
-  'Scroll through my name in 3D, from the Golden Gate Bridge to UCLA Krillion. A short film you can play in either direction.';
+  'Play UCLA Simulator and UCLA Krillion, see my other projects, and scroll through my photos in 3D.';
 const url = 'https://www.tylerx.dev/';
 const poster = {
   url: new URL('film/tyler-xiao.jpg', url).href,

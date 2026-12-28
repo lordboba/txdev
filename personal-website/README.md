@@ -1,6 +1,6 @@
 # Tyler Xiao Personal Website
 
-Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind CSS v4. The 35.5-second film opens at `/`. The interactive Studio Bench and its archive remain at `/bench`.
+Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind CSS v4. The 35.81-second film opens at `/`. The interactive Studio Bench and its archive remain at `/bench`.
 
 ## Watching and exploring
 
@@ -32,7 +32,7 @@ The gallery and opening montage share the photo paths in [content/photos.ts](./c
 - Use `projectData`, `experienceData`, confirmed `journeyData` and `siteData` for the catalog, photos, experience and contacts. The `inserts` array places supporting stills independently of the order of links.
 - Writing comes from `getAllPostMeta()` in [`lib/blog.ts`](./lib/blog.ts). The top level of `content/blog/` is public. Keep drafts outside that directory. The writing panel uses a tested excerpt from the published Introduction. X posts are three curated public links with editorial titles. There is no embed or live feed.
 - [`scene/letters.ts`](./components/film/scene/letters.ts) builds the nine beveled meshes. [`scene/camera.ts`](./components/film/scene/camera.ts) defines the continuous camera path in seconds and the two-line portrait reveal. `emulsion.ts` places real captures on letter faces, `alloy.ts` shades their surfaces and `light.ts` attaches glints to the castings.
-- [`useFilm.ts`](./components/film/useFilm.ts) keeps native scroll, captions, the range input and the optional score on one clock. `public/film/campus.mp4` is a silent, reversible video texture on the X with `campus.jpg` as its poster. The release score in `public/film/score.m4a` is a 35.5-second edit of Tyler’s original instrumental. The closing hit lands with the pullback at 28.5 seconds.
+- [`useFilm.ts`](./components/film/useFilm.ts) keeps native scroll, captions, the range input and the optional score on one clock. `public/film/campus.mp4` is a silent, reversible video texture on the X with `campus.jpg` as its poster. Playback uses Tyler’s supplied recording of Michael Giacchino’s Marvel Studios Fanfare in `public/film/fanfare.mp3`. The camera pulls back at 28.5 seconds.
 - The first screen is HTML over one responsive WebP. WebGL2 loads separately and develops textures near the playhead. The drawing buffer is capped at 2.7 million pixels on desktop and 1.35 million on small screens. Resolution adapts while moving and returns on pause. An idle or hidden page stops drawing.
 - Reduced motion and data saver skip the renderer. Missing WebGL2, context loss or a failed primary texture leave the same controls over chapter stills. With JavaScript disabled, [`PortfolioList`](./components/film/PortfolioList.tsx) serves the complete linked index.
 

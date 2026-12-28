@@ -5,7 +5,7 @@ import { journeyArtifacts, journeyBeats } from './journeyData.ts';
 import { contactLinks } from '../lib/siteData.ts';
 import type { BlogPostMeta } from '../lib/blog.ts';
 
-export const runtime = 35.5;
+export const runtime = 35.81;
 
 // Stable fragments are also used by links from earlier versions of the site.
 export const chapters = [
@@ -132,7 +132,7 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
       title: 'Projects',
       image: projectImage('UCLA Krillion'),
       inserts: ['/projects/ucla-krillion-walk.png'],
-      action: `Explore ${projects.length} projects`,
+      action: 'All projects',
       links: projects.map((p) => ({
         title: p.title,
         href: p.link,
