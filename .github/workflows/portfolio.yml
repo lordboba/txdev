@@ -48,6 +48,8 @@ jobs:
             checks-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json', 'personal-website/eslint.config.mjs', 'personal-website/.prettierrc.json', 'personal-website/tsconfig.json') }}-
       - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npm test
+      - name: Compare isolation and test discovery for this migration
+        run: npm run test:isolated
       - name: Lint and type-check
         run: |
           npm run lint &

@@ -3,9 +3,9 @@ import {
   gitEras,
   personalNotes,
   type ConceptViewId,
-} from '../conceptData';
-import { featuredProjects } from '../../../content/projectData';
-import { companyRun } from '../../../content/experienceData';
+} from '../conceptData.ts';
+import { featuredProjects } from '../../../content/projectData.ts';
+import { companyRun } from '../../../content/experienceData.ts';
 
 export type CaseState = 'pending' | 'running' | 'pass';
 

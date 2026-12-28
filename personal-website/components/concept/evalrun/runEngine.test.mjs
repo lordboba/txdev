@@ -1,25 +1,9 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import test from 'node:test';
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const isExtensionlessRelative =
-      /^\.{1,2}\//.test(specifier) && !/\.[cm]?[jt]sx?$/.test(specifier);
-
-    return nextResolve(
-      isExtensionlessRelative ? `${specifier}.ts` : specifier,
-      context,
-    );
-  },
-});
-
-const { experiments, gitEras, personalNotes } = await import(
-  '../conceptData.ts'
-);
-const { featuredProjects } = await import('../../../content/projectData.ts');
-const { companyRun } = await import('../../../content/experienceData.ts');
-const { compileSuite, resolveSuiteAt } = await import('./runEngine.ts');
+import { experiments, gitEras, personalNotes } from '../conceptData.ts';
+import { featuredProjects } from '../../../content/projectData.ts';
+import { companyRun } from '../../../content/experienceData.ts';
+import { compileSuite, resolveSuiteAt } from './runEngine.ts';
 
 test('profile compiles personal facts as cases and company history as configuration', () => {
   const suite = compileSuite('profile');
