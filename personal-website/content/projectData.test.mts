@@ -1,21 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-async function loadProjectData() {
-  try {
-    return await import('./projectData.ts');
-  } catch (error) {
-    assert.fail(
-      `content/projectData.ts must be the canonical project module: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
-  }
-}
+import { featuredProjects, projects, sideProjects } from './projectData.ts';
 
-test('featured and side projects are derived from one canonical catalog', async () => {
-  const { featuredProjects, projects, sideProjects } = await loadProjectData();
-
+test('featured and side projects are derived from one canonical catalog', () => {
   assert.equal(
     new Set(projects.map((project) => project.title)).size,
     projects.length,
@@ -26,6 +14,8 @@ test('featured and side projects are derived from one canonical catalog', async 
   );
 
   for (const featured of featuredProjects) {
+    assert.match(featured.image, /^\/projects\/.+\.(?:png|jpe?g|webp|svg)$/);
+    assert.match(featured.link, /^https:\/\//);
     const canonical = projects.find(
       (project) => project.title === featured.title,
     );

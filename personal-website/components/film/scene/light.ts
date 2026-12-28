@@ -6,7 +6,7 @@ import {
   PlaneGeometry,
   Points,
   ShaderMaterial,
-  type Scene,
+  type Group,
 } from 'three';
 import { ease } from './camera';
 import { type Glyph } from './letters';
@@ -90,7 +90,7 @@ function dust() {
   return points;
 }
 
-export function lights(stage: Scene, anchor: (glyph: Glyph) => Mesh) {
+export function lights(stage: Group, anchor: (glyph: Glyph) => Mesh) {
   const air = dust();
   stage.add(air);
   const quad = new PlaneGeometry(2, 2);

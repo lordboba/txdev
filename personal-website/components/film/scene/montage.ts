@@ -176,6 +176,7 @@ export function montage(stage: Scene, field: Texture, refresh: () => void) {
       u.change.value =
         i === 0 ? 1 : ease(0, t < 4 ? 0.18 : 0.31, t - takes[i][0]);
       screen.visible = u.show.value > 0.001;
+      return u.show.value === 1;
     },
     dispose() {
       disposed = true;

@@ -5,7 +5,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { composeFilm } from '../content/film.ts';
 import { getAllPostMeta } from '../lib/blog.ts';
-import { launch, observe, origin, seek, settle } from './film-browser.mjs';
+import {
+  engage,
+  launch,
+  observe,
+  origin,
+  seek,
+  settle,
+} from './film-browser.mjs';
 
 const scenes = composeFilm(await getAllPostMeta());
 const browser = await launch();
@@ -22,6 +29,7 @@ try {
     });
     const issues = await observe(page);
     await page.goto(origin);
+    await engage(page);
     await settle(page);
     // Just the cast and its light. Controls and legible captions stay in HTML.
     await page.addStyleTag({

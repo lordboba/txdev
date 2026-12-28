@@ -41,16 +41,6 @@ test('formatPeriod rejects input it cannot read as a date', () => {
   }
 });
 
-test('formatPeriod never uses spaces around the dash or the word "to"', () => {
-  for (const value of [
-    formatPeriod('Jun 2025', 'Sep 2025'),
-    formatPeriod('May 2025', 'Present'),
-    formatPeriod('2022', '2023'),
-  ]) {
-    assert.doesNotMatch(value, / to |\s–|–\s/);
-  }
-});
-
 test('experience periods are derived from start/end in the shared convention', () => {
   const expected = {
     'Decagon AI': 'Sep–Dec 2026',

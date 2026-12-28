@@ -1,0 +1,60 @@
+name: Portfolio checks
+
+on:
+  pull_request:
+    paths:
+      - 'personal-website/**'
+      - '.github/workflows/portfolio.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'personal-website/**'
+      - '.github/workflows/portfolio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: personal-website
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: personal-website/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            personal-website/.cache/eslint
+            personal-website/tsconfig.tsbuildinfo
+          key: checks-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json', 'personal-website/eslint.config.mjs', 'personal-website/.prettierrc.json', 'personal-website/tsconfig.json') }}-${{ github.sha }}
+          restore-keys: |
+            checks-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json', 'personal-website/eslint.config.mjs', 'personal-website/.prettierrc.json', 'personal-website/tsconfig.json') }}-
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm test
+      - name: Lint and type-check
+        run: |
+          npm run lint &
+          lint_pid=$!
+          npm run typecheck &
+          types_pid=$!
+          status=0
+          wait "$lint_pid" || status=1
+          wait "$types_pid" || status=1
+          exit "$status"

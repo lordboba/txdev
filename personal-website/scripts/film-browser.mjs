@@ -58,6 +58,12 @@ export async function seek(page, time) {
   }, time);
 }
 
+// Begin a real interaction before expecting a GPU-backed frame.
+export async function engage(page) {
+  await page.waitForSelector('input[aria-valuetext]');
+  await page.mouse.move(12, 12);
+}
+
 export async function settle(page) {
   await page.waitForSelector('canvas[data-ready]');
   await page.evaluate(() => document.fonts.ready);

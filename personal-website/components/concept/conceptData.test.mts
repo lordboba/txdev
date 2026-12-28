@@ -10,7 +10,6 @@ import {
   notesLabel,
 } from './conceptData.ts';
 import { conceptEntries } from './conceptRegistry.ts';
-import { featuredProjects } from '../../content/projectData.ts';
 
 test('prebuild preserves archived captures outside the current Bench cards', () => {
   const previous = JSON.parse(
@@ -37,15 +36,6 @@ test('concept view identifiers are unique and cover the four profile angles', ()
     new Set(conceptViews.map((view) => view.id)).size,
     conceptViews.length,
   );
-});
-
-test('featured projects are visual and link to real work', () => {
-  assert.ok(featuredProjects.length >= 3);
-
-  for (const project of featuredProjects) {
-    assert.match(project.image, /^\/projects\/.+\.(?:png|jpe?g|webp|svg)$/);
-    assert.match(project.link, /^https:\/\//);
-  }
 });
 
 test('git eras are chronological snapshots backed by short commit hashes', () => {

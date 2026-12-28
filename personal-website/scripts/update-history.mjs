@@ -19,7 +19,7 @@
  *      when there is no remote — the view then omits the link entirely instead
  *      of inventing one.
  *   5. Refreshes the capture for the PROVISIONAL era only, by photographing the
- *      running site, when a dev/preview server is reachable AND a headless
+ *      running site with --capture when a server is reachable AND a headless
  *      browser can be found. The archived eras are never overwritten by a shot
  *      of today's site: their captures come from the museum miniatures, which
  *      are DOM rebuilds of those exact commits (see --capture).
@@ -129,6 +129,11 @@ const LIVE_FRAME_READY = `(() => {
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
 const captureArchive = args.has('--capture');
+// A local production build should not edit the tracked archive or probe
+// unrelated dev servers. Keep the automatic manifest on Vercel and the
+// explicit dry-run and capture commands available everywhere.
+if (process.env.npm_lifecycle_event === 'prebuild' && !process.env.VERCEL)
+  process.exit(0);
 
 let noteCount = 0;
 
@@ -717,15 +722,15 @@ async function main() {
 
   /* ---- captures --------------------------------------------------------- */
 
-  const origin = dryRun ? null : await findOrigin();
+  const origin = dryRun || !captureArchive ? null : await findOrigin();
   const browser = findBrowser();
 
   if (dryRun) {
     note('--dry-run: captures skipped');
   } else if (liveShotIsCurrent) {
     console.log(`history: ${live.commit}.png already depicts this head`);
-  } else if (!live && !captureArchive) {
-    console.log('history: every era is archived; no live capture needed');
+  } else if (!captureArchive) {
+    console.log('history: updated manifest only');
   } else if (!origin) {
     note('no dev/preview server reachable; capture skipped');
   } else if (!browser) {
