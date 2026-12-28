@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev --webpack",
-    "test": "node --test content/*.test.mts components/concept/conceptData.test.mts components/concept/bench/*.test.mjs components/concept/evalrun/*.test.mjs components/journey/*.test.* components/festival/*.test.mjs lib/*.test.mjs",
+    "test": "node --test content/*.test.mts components/film/*.test.mts components/concept/conceptData.test.mts components/concept/bench/*.test.mjs components/concept/evalrun/*.test.mjs components/journey/*.test.* components/festival/*.test.mjs lib/*.test.mjs",
     "bench:measure": "node scripts/bench-ablate-measure.mjs",
     "map:build": "node scripts/build-us-map.mjs",
     "prebuild": "node scripts/update-history.mjs",
@@ -17,9 +17,15 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "react-doctor": "react-doctor . --verbose",
-    "react-doctor:score": "react-doctor . --score"
+    "react-doctor:score": "react-doctor . --score",
+    "film:frames": "node scripts/capture-film.mjs && node scripts/film-card.mjs",
+    "film:check": "node scripts/check-film.mjs"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
     "@phosphor-icons/react": "2.1.10",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
@@ -30,19 +36,20 @@
     "three": "^0.182.0"
   },
   "devDependencies": {
-    "@react-grab/mcp": "^0.1.16",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "4.11.0",
     "d3-geo": "3.1.1",
     "eslint": "^9",
     "eslint-config-next": "16.0.3",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
+    "playwright": "1.62.1",
     "prettier": "^3.6.2",
     "react-doctor": "^0.1.4",
-    "react-grab": "^0.1.16",
+    "sharp": "0.34.5",
     "tailwindcss": "^4",
     "topojson-client": "3.1.0",
     "topojson-simplify": "3.0.3",

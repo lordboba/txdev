@@ -1,28 +1,44 @@
 # Tyler Xiao Personal Website
 
-Personal portfolio built with Next.js 16, React 19, React Three Fiber, and Tailwind CSS v4. The current homepage is an interactive workbench for exploring Tyler's profile, work, current experiments, and the site's visual history.
+Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind CSS v4. The 35.5-second film opens at `/`. The interactive Studio Bench and its archive remain at `/bench`.
 
-## Current Design
+## Watching and exploring
 
-- A WebGL bench serves as the main navigation surface on desktop.
-- Work, Profile, Signals, and History are four views over the same scene and source data.
-- Mobile and reduced-motion visitors receive accessible DOM equivalents.
-- Dark and light themes share the same editorial and studio-inspired visual language.
-- Project imagery uses real captures or text-only plates. Invented product screenshots are intentionally excluded.
+- Scroll or swipe in either direction, drag the timeline or choose **Play film**. Scrolling during playback takes control. Opening a panel or hiding the tab pauses the film.
+- **Play film** starts picture and audio together. The speaker icon toggles mute. The navigation fades during playback and returns on pointer movement or pause.
+- Use **Chapters** for a direct jump. Each chapter has a button for its project, story, writing or contact links. The top navigation also opens the project, writing and contact lists on desktop.
+- Space plays or pauses while viewing the film. Left and right change chapters. Home and End go to the beginning and end. On the timeline the arrow keys seek one second, or five with Shift. Tab reaches the chapter shortcut first. Escape closes a panel.
+- Link to `/#profile`, `/#work`, `/#experience`, `/#signals`, `/#writing`, `/#posts` or `/#contact`. The earlier `/#history` link forwards to `/bench#history` and preserves the query string.
 
 ## Main Routes
 
-- `/` — current Bench homepage
+- `/` — Portfolio film
+- `/bench` — Studio Bench with Profile, Work, Signals and History
 - `/orbital` — previous orbital homepage
 - `/concept` — internal comparison board with four design directions
 - `/blog`
 - `/blog/[slug]`
-- `/journey` — the scrollable map of where Tyler has been
+- `/journey` — San Francisco, Founders, Good Eats and Moments. Swipe, use arrows, or click a thumbnail. Choose the main photo to see it uncropped.
 - `/past-experience` — extended timeline and project archive
 - `/schedule-a-call` — Calendly booking page
 - `/terminal` — terminal-era homepage
 
-## Implementation Notes
+## Editing the film
+
+The gallery and opening montage share the photo paths in [content/photos.ts](./content/photos.ts). The `takes` list sets cut times, focus and framing. [montage.ts](./components/film/scene/montage.ts) draws the halftone print and the beveled metal wipes, which run sideways on wide screens and vertically on tall ones. At the reveal, `floorLevel` in `camera.ts` places the black floor that reflects the name. The edit in [camera.ts](./components/film/scene/camera.ts) retimes the existing dolly for the shorter cut.
+
+[`content/film.ts`](./content/film.ts) assembles eight ordered chapters on the server. Each `start` sets the active chapter. Each `cue` is a composed frame for direct navigation and for the static edition. Keep the cue inside the chapter. `validateFilm` rejects missing chapters, broken ordering, unsafe link schemes and invalid local paths.
+
+- Use `projectData`, `experienceData`, confirmed `journeyData` and `siteData` for the catalog, photos, experience and contacts. The `inserts` array places supporting stills independently of the order of links.
+- Writing comes from `getAllPostMeta()` in [`lib/blog.ts`](./lib/blog.ts). The top level of `content/blog/` is public. Keep drafts outside that directory. The writing panel uses a tested excerpt from the published Introduction. X posts are three curated public links with editorial titles. There is no embed or live feed.
+- [`scene/letters.ts`](./components/film/scene/letters.ts) builds the nine beveled meshes. [`scene/camera.ts`](./components/film/scene/camera.ts) defines the continuous camera path in seconds and the two-line portrait reveal. `emulsion.ts` places real captures on letter faces, `alloy.ts` shades their surfaces and `light.ts` attaches glints to the castings.
+- [`useFilm.ts`](./components/film/useFilm.ts) keeps native scroll, captions, the range input and the optional score on one clock. `public/film/campus.mp4` is a silent, reversible video texture on the X with `campus.jpg` as its poster. The release score in `public/film/score.m4a` is a 35.5-second edit of Tyler’s original instrumental. The closing hit lands with the pullback at 28.5 seconds.
+- The first screen is HTML over one responsive WebP. WebGL2 loads separately and develops textures near the playhead. The drawing buffer is capped at 2.7 million pixels on desktop and 1.35 million on small screens. Resolution adapts while moving and returns on pause. An idle or hidden page stops drawing.
+- Reduced motion and data saver skip the renderer. Missing WebGL2, context loss or a failed primary texture leave the same controls over chapter stills. With JavaScript disabled, [`PortfolioList`](./components/film/PortfolioList.tsx) serves the complete linked index.
+
+Run `node scripts/film-card.mjs` after changing the opening still to regenerate the 1200 × 630 social card. The frame capture command also rebuilds it.
+
+## Studio Bench
 
 Most shared visual decisions flow through [`app/globals.css`](./app/globals.css). The Bench implementation is split between React controls and the Three.js scene:
 
@@ -33,24 +49,17 @@ Most shared visual decisions flow through [`app/globals.css`](./app/globals.css)
 - [`content/experienceData.ts`](./content/experienceData.ts) — canonical experience records and derived groups and Bench tags
 - [`components/concept/conceptData.ts`](./components/concept/conceptData.ts)
 - [`lib/siteData.ts`](./lib/siteData.ts) — shared profile, contact, and scheduling content
-- [`content/journeyData.ts`](./content/journeyData.ts) — canonical `/journey` beats, artifacts, and route graph
+- [`content/journeyData.ts`](./content/journeyData.ts) — source records for earlier portfolio stories and media
 - The Mid-Autumn layer is art-directed in [`docs/mid-autumn/ART_DIRECTION.md`](./docs/mid-autumn/ART_DIRECTION.md); its kill switch (`?festival=0`, `NEXT_PUBLIC_FESTIVAL=0`) lives in [`lib/festival.ts`](./lib/festival.ts).
 
 ### Journey assets
 
-`public/journey/` holds Tyler's own photos and clips for `/journey`, re-encoded
-and stripped of EXIF (no GPS or camera metadata) before commit; the folder stays
-under 4 MB. Each artifact record in `journeyData.ts` names its source in
-`sourceNote`. Company and club marks live in `public/logos/` with their origin
-recorded in [`public/logos/manifest.json`](./public/logos/manifest.json). The
-cello clip is a YouTube embed (`youtube-nocookie.com`, lazy, no autoplay); the
-Decagon ribbon is a muted, looping inline `<video>` with a poster that stands in
-under reduced motion.
+The live gallery uses `content/photos.ts`. The eight new WebPs in `public/journey/` preserve the uploaded framing and omit EXIF. Use the focus field to position the crop. The full-photo view fits the entire original composition. Older stills, clips and project links remain available to the portfolio panels.
 
 ## Local Development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -69,6 +78,20 @@ npm test
 npm run map:build
 npm run history
 ```
+
+### Film checks and stills
+
+Run `npm test`, `npm run lint`, `npx tsc --noEmit` and `npm run build`. For the browser checks, start the site on port 3000 in another terminal. Set `FILM_ORIGIN` to override the local origin. Use system Chromium at `/usr/bin/chromium`, set `CHROME_PATH`, or install Playwright Chromium with `npx playwright install chromium`.
+
+```bash
+npm run film:check
+npm run film:check -- --full
+npm run film:frames
+```
+
+The checks cover scroll and touch reversal, keyboard and focus, chapter links, axe accessibility audits, audio controls, campus pixels, media failures, idle rendering and fallback modes. `--full` adds a real-time screening with the preview track, checks the chapter order and monitors drift. No external link is followed.
+
+After a visual edit, `film:frames` reprints `public/film/frames/` using the live camera at every cue. It writes desktop and portrait WebPs after both passes succeed. Review both orientations, including reduced motion, then run the checks again. The production build also runs the existing Bench history generator, which may update the provisional history entry in a Git checkout.
 
 ### Bench A/B measurements
 

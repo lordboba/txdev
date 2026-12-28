@@ -66,7 +66,7 @@ const log = (message) => {
   }
 };
 
-const pageUrl = `${BASE_URL}/?bench-debug=1${ABLATE ? `&ablate=${ABLATE}` : ''}${HASH ? '#profile' : ''}`;
+const pageUrl = `${BASE_URL}/bench?bench-debug=1${ABLATE ? `&ablate=${ABLATE}` : ''}${HASH ? '#profile' : ''}`;
 const profileDir = mkdtempSync(join(tmpdir(), 'bench-ablate-'));
 
 log(`opening ${pageUrl}`);

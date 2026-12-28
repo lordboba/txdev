@@ -150,6 +150,7 @@ test('the route allow-list (§7.2)', () => {
     '/schedule-a-call',
   ]);
   assert.equal(festivalRoute('/'), '/');
+  assert.equal(festivalRoute('/bench'), '/');
   assert.equal(festivalRoute('/blog/'), '/blog');
   assert.equal(festivalRoute('/blog/introduction'), '/blog/[slug]');
   assert.equal(festivalRoute('/blog/introduction/'), '/blog/[slug]');

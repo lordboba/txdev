@@ -1,28 +1,15 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import {
-  closeBenchJourney,
-  setBenchJourneyEscapeDelegate,
-} from '../concept/bench/benchStore';
+import { closeBenchJourney } from '../concept/bench/benchStore';
 import { Journey } from './Journey';
-import { escapeJourney, readJourneyState } from './journeyStore';
+
 import styles from './Journey.module.css';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), ' +
   'select:not([disabled]), textarea:not([disabled]), ' +
   '[tabindex]:not([tabindex="-1"])';
-
-/**
- * The bench store's escape delegate: one unwind step per press, reporting
- * true once the journey has fully unwound to 'closed' — the bench ladder's
- * cue to drop the overlay.
- */
-function stepJourneyEscape(): boolean {
-  escapeJourney();
-  return readJourneyState().status === 'closed';
-}
 
 /**
  * The overlay owns the body scroll lock exclusively: this flag stops a double
@@ -37,7 +24,7 @@ let scrollLocked = false;
  * stable and React runs it exactly once per mount.
  *
  * On mount: remember the focused trigger, make the Bench inert for readers
- * and pointers alike, lock body scroll, register the escape delegate, trap
+ * and pointers alike, lock body scroll, trap
  * Tab inside the overlay, and move focus onto the dialog itself. The cleanup
  * undoes each one and hands focus back to the trigger.
  */
@@ -62,14 +49,18 @@ function mountOverlay(element: HTMLDivElement | null) {
     document.body.style.overflow = 'hidden';
   }
 
-  setBenchJourneyEscapeDelegate(stepJourneyEscape);
-
   const trapTab = (event: KeyboardEvent) => {
     if (event.key !== 'Tab' || !element.isConnected) {
       return;
     }
 
-    const items = Array.from(element.querySelectorAll<HTMLElement>(FOCUSABLE));
+    const items = Array.from(
+      element.querySelectorAll<HTMLElement>(FOCUSABLE),
+    ).filter(
+      (item) =>
+        item.getClientRects().length &&
+        getComputedStyle(item).visibility !== 'hidden',
+    );
 
     if (items.length === 0) {
       event.preventDefault();
@@ -95,18 +86,10 @@ function mountOverlay(element: HTMLDivElement | null) {
    */
   document.addEventListener('keydown', trapTab);
 
-  /*
-   * Focus the dialog container, not the first control: the wake hint's
-   * onFocus is a deliberate keyboard handoff that wakes the screen, and
-   * autofocusing it would skip the near-dark waking reveal on every open.
-   * From here a keyboard user's first Tab reaches the hint intentionally,
-   * exactly as on the standalone route.
-   */
   element.focus();
 
   return () => {
     document.removeEventListener('keydown', trapTab);
-    setBenchJourneyEscapeDelegate(null);
 
     if (ownsScrollLock) {
       scrollLocked = false;
@@ -122,9 +105,7 @@ function mountOverlay(element: HTMLDivElement | null) {
 /**
  * The Bench's full-viewport journey surface: the same <Journey /> the direct
  * /journey route renders, portalled to <body> because the bench shell clips
- * overflow. It sits under the site's grain film (z-index 999) so the page
- * keeps one uniform texture, and its opaque ground means no pointer event
- * reaches the inert, demand-rendered scene behind it.
+ * overflow. Its opaque surface keeps pointer events away from the bench.
  */
 export function JourneyOverlay() {
   return createPortal(
@@ -136,19 +117,6 @@ export function JourneyOverlay() {
       role="dialog"
       tabIndex={-1}
     >
-      {/*
-       * The dialog's visible dismiss: Escape is invisible and a touch visitor
-       * has no keyboard, so without this button the overlay would strand
-       * anyone who cannot press a key.
-       */}
-      <button
-        aria-label="Close Tyler’s journey"
-        className={styles.overlayClose}
-        onClick={closeBenchJourney}
-        type="button"
-      >
-        Close <span aria-hidden="true">✕</span>
-      </button>
       <Journey onExit={closeBenchJourney} />
     </div>,
     document.body,

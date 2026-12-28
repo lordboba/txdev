@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   conceptViews,
@@ -9,6 +11,25 @@ import {
 } from './conceptData.ts';
 import { conceptEntries } from './conceptRegistry.ts';
 import { featuredProjects } from '../../content/projectData.ts';
+
+test('prebuild preserves archived captures outside the current Bench cards', () => {
+  const previous = JSON.parse(
+    readFileSync('components/concept/bench/historyGenerated.json', 'utf8'),
+  );
+  const output = execFileSync(
+    process.execPath,
+    ['scripts/update-history.mjs', '--dry-run'],
+    { encoding: 'utf8' },
+  );
+  const json = output.match(/^\{[\s\S]*?^\}/m)?.[0];
+  assert.ok(json, 'Missing history manifest');
+  const { shots } = JSON.parse(json);
+  for (const [commit, src] of Object.entries(previous.shots)) {
+    if (existsSync('public' + src)) assert.equal(shots[commit], src, commit);
+  }
+  for (const src of Object.values(shots))
+    assert.ok(existsSync('public' + src), String(src));
+});
 
 test('concept view identifiers are unique and cover the four profile angles', () => {
   assert.equal(conceptViews.length, 4);

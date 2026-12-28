@@ -1,5 +1,7 @@
 /* ═══ Font Loading ═══ */
 @import 'tailwindcss';
+/* Design notes contain placeholder utility names that emit invalid CSS. */
+@source not '../docs';
 
 /* ═══ Theme Tokens ═══ */
 
@@ -3183,4 +3185,11 @@ button {
     grid-template-columns: 46px minmax(0, 1fr) 50px;
     gap: 8px;
   }
+}
+
+/* Keep the archive, blog and studio font files available offline. */
+html.portfolio-fonts {
+  --font-sans: 'IBM Plex Sans';
+  --font-display: 'Cormorant Garamond';
+  --font-mono: 'IBM Plex Mono';
 }

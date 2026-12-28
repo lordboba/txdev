@@ -4,7 +4,7 @@ import { Journey } from '@/components/journey/Journey';
 export const metadata: Metadata = {
   title: 'Journey - Tyler Xiao',
   description:
-    'A short, no-fail autobiographical game: move through places, memories, and artifacts from San Diego to the horizon instead of clicking through a resume.',
+    'Photos from San Francisco, meeting founders, good eats and other moments.',
 };
 
 export default function JourneyPage() {

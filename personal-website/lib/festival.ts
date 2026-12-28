@@ -74,7 +74,8 @@ export function festivalRoute(pathname: string): FestivalRoute | null {
 
   const path = normalizePathname(pathname);
 
-  if (path === '/') return '/';
+  // Reuse the original home layout for the relocated Bench.
+  if (path === '/' || path === '/bench') return '/';
   if (path === '/orbital') return '/orbital';
   if (path === '/blog') return '/blog';
   if (path === '/past-experience') return '/past-experience';
