@@ -631,7 +631,7 @@ async function screening(page) {
       previous = 0,
       drift = 0;
     const chapters = new Set();
-    while (time < runtime && performance.now() - elapsed < 90000) {
+    while (time < Number(input.max) && performance.now() - elapsed < 90000) {
       await new Promise(requestAnimationFrame);
       time = input.valueAsNumber;
       if (time + 0.2 < previous) throw Error('Playback reversed at ' + time);

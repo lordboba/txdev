@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:webpack": "next dev --webpack",
-    "test": "node --test --test-isolation=none",
-    "test:watch": "node --test --watch",
+    "test": "node --test --test-isolation=none \"{components,content,lib}/**/*.test.{mjs,mts}\"",
+    "test:watch": "node --test --watch \"{components,content,lib}/**/*.test.{mjs,mts}\"",
     "test:film": "node --test --test-isolation=none content/film.test.mts components/film/scene.test.mts",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "npm test && npm run lint && npm run typecheck",
@@ -25,7 +25,8 @@
     "react-doctor": "react-doctor . --verbose",
     "react-doctor:score": "react-doctor . --score",
     "film:frames": "node scripts/capture-film.mjs && node scripts/film-card.mjs",
-    "film:check": "node scripts/check-film.mjs"
+    "film:check": "node scripts/check-film.mjs",
+    "test:isolated": "node --test \"{components,content,lib}/**/*.test.{mjs,mts}\""
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.1",

@@ -30,15 +30,15 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: personal-website/package-lock.json
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             personal-website/.cache/eslint

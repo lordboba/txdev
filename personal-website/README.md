@@ -65,7 +65,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The default dev server uses Turbopack. Run `npm run dev:webpack` to reproduce a bundler-specific problem. Local builds leave the tracked history manifest alone. Vercel refreshes its Git data during deployment. Use `npm run history` with a local server running when you want to update the archived captures.
 
-For film changes use `npm run test:film`. For an edit loop use `npm run test:watch`. Run `npm run check` before pushing. It discovers tests with Node 24, caches lint by content, and type-checks the generated Next routes. Use `node --test` for an isolated run when investigating shared state.
+For film changes use `npm run test:film`. For an edit loop use `npm run test:watch`. Run `npm run check` before pushing. It discovers tests with Node 24, caches lint by content, and type-checks the generated Next routes. Use `npm run test:isolated` for an isolated run when investigating shared state.
 
 The opening frame waits for interaction before requesting WebGL and the photo textures. A chapter link or restored scroll position also wakes the renderer. During the montage the 3D group stays hidden only while a decoded photograph fills the screen at full opacity.
 
