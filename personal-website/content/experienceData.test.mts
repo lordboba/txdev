@@ -1,22 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-async function loadExperienceData() {
-  try {
-    return await import('./experienceData.ts');
-  } catch (error) {
-    assert.fail(
-      `content/experienceData.ts must be the canonical experience module: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
-  }
-}
+import {
+  companyRun,
+  companyTags,
+  experienceGroups,
+  experiences,
+} from './experienceData.ts';
 
-test('groups and Bench views are derived from canonical experience records', async () => {
-  const { companyRun, companyTags, experienceGroups, experiences } =
-    await loadExperienceData();
-
+test('groups and Bench views are derived from canonical experience records', () => {
   assert.deepEqual(
     experienceGroups.flatMap((group) => group.items),
     experienceGroups.flatMap((group) =>

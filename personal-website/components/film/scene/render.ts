@@ -1,6 +1,7 @@
 import { montage } from './montage';
 import {
   BackSide,
+  Group,
   Mesh,
   PerspectiveCamera,
   PlaneGeometry,
@@ -47,6 +48,8 @@ export function createRenderer(
     alpha: false,
   });
   const stage = new Stage();
+  const set = new Group();
+  stage.add(set);
   const camera = new PerspectiveCamera(36, 1, 1, 5000);
   const events = new AbortController();
   const signal = events.signal;
@@ -79,7 +82,7 @@ export function createRenderer(
   );
   sky.frustumCulled = false;
   sky.renderOrder = 1;
-  stage.add(sky);
+  set.add(sky);
   const cast = glyphs.map((glyph) => {
     const uniforms = {
       ...shared,
@@ -113,10 +116,10 @@ export function createRenderer(
     reflection.frustumCulled = false;
     reflection.renderOrder = -1;
     reflection.visible = false;
-    stage.add(mesh, reflection);
+    set.add(mesh, reflection);
     return { glyph, mesh, reflection, uniforms };
   });
-  const lighting = lights(stage, (glyph) => cast[glyphs.indexOf(glyph)].mesh);
+  const lighting = lights(set, (glyph) => cast[glyphs.indexOf(glyph)].mesh);
   const requested = new Set<Plated>();
   const failed = new Set<Plated>();
   const campus = scenes[6];
@@ -269,7 +272,15 @@ export function createRenderer(
       (1 - Math.exp(-Math.max(0, Math.min(dt, 100)) / 88));
     if (Math.abs(target - centered) > 0.002) schedule();
     else centered = target;
-    reel.update(time, width / height);
+    // During a fully opaque photograph, skip the entire 3D pass. The clip
+    // must still pause on a reverse seek. Keep the set for blends or a miss.
+    shared.campus.value = screen(time, playing);
+    const covered = reel.update(time, width / height);
+    set.visible = !covered || !canvas.dataset.ready;
+    if (!set.visible) {
+      renderer.render(stage, camera);
+      return;
+    }
     const { wrap, axis } = positionCamera(
       camera,
       width,
@@ -300,7 +311,6 @@ export function createRenderer(
     shared.reveal.value = ease(57.7, 61.7, shot);
     shared.videoMix.value = ease(46, 50, shot);
     shared.sweep.value = (shot - 62.7) * 270 - 118;
-    shared.campus.value = screen(time, playing);
     lighting.update(shot, width / height, canvas.height);
     renderer.render(stage, camera);
     if (

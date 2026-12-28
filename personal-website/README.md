@@ -63,7 +63,15 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). The default dev server uses Turbopack. Run `npm run dev:webpack` to reproduce a bundler-specific problem. Local builds leave the tracked history manifest alone. Vercel refreshes its Git data during deployment. Use `npm run history` with a local server running when you want to update the archived captures.
+
+For film changes use `npm run test:film`. For an edit loop use `npm run test:watch`. Run `npm run check` before pushing. It discovers tests with Node 24, caches lint by content, and type-checks the generated Next routes. Use `npm run test:isolated` for an isolated run when investigating shared state.
+
+The opening frame waits for interaction before requesting WebGL and the photo textures. A chapter link or restored scroll position also wakes the renderer. During the montage the 3D group stays hidden only while a decoded photograph fills the screen at full opacity.
+
+## Launch recording
+
+Run `npm run film:record` against a running production server with Chromium and FFmpeg installed. It scrubs the actual timeline, opens the project list featuring both UCLA games, moves through the gallery and encodes the result with the same supplied fanfare as the site. The local MP4 is ignored by Git. The Film review workflow can also produce a downloadable 14-day artifact on demand. Nothing posts to social media.
 
 ## Scripts
 
@@ -81,7 +89,7 @@ npm run history
 
 ### Film checks and stills
 
-Run `npm test`, `npm run lint`, `npx tsc --noEmit` and `npm run build`. For the browser checks, start the site on port 3000 in another terminal. Set `FILM_ORIGIN` to override the local origin. Use system Chromium at `/usr/bin/chromium`, set `CHROME_PATH`, or install Playwright Chromium with `npx playwright install chromium`.
+Run `npm run check` and `npm run build`. For the browser checks, start the site on port 3000 in another terminal. Set `FILM_ORIGIN` to override the local origin. Use system Chromium at `/usr/bin/chromium`, set `CHROME_PATH`, or install Playwright Chromium with `npx playwright install chromium`.
 
 ```bash
 npm run film:check

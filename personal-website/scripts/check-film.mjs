@@ -4,7 +4,14 @@ import sharp from 'sharp';
 import { createRequire } from 'node:module';
 import { composeFilm, runtime } from '../content/film.ts';
 import { getAllPostMeta } from '../lib/blog.ts';
-import { launch, observe, origin, seek, settle } from './film-browser.mjs';
+import {
+  engage,
+  launch,
+  observe,
+  origin,
+  seek,
+  settle,
+} from './film-browser.mjs';
 
 const scenes = composeFilm(await getAllPostMeta());
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -121,6 +128,16 @@ async function transport(page, requests) {
     };
   });
   await open(page);
+  await page.locator('picture img').evaluate((img) => img.decode());
+  await still(page);
+  assert.equal(await page.evaluate(() => window.glRequests), 0);
+  assert.ok(
+    !requests.some(
+      (url) => url.startsWith('/journey/') || url === '/film/campus.jpg',
+    ),
+    'the idle cover should only request the responsive still',
+  );
+  await engage(page);
   await settle(page);
   assert.equal(await page.evaluate(() => window.glRequests), 1);
   assert.equal(await position(page), 0);
@@ -346,6 +363,7 @@ async function navigation(page) {
 
 async function touch(page) {
   await open(page);
+  await engage(page);
   await settle(page);
   const cdp = await page.context().newCDPSession(page);
   async function swipe(y, dir) {
@@ -540,6 +558,7 @@ async function decoderFailure(page) {
 
 async function missingPlate(page) {
   await open(page);
+  await engage(page);
   await settle(page);
   const projects = scenes.find((s) => s.id === 'work');
   await page.route('**' + projects.image, (route) =>
@@ -556,6 +575,7 @@ async function missingPlate(page) {
 
 async function contextLoss(page) {
   await open(page);
+  await engage(page);
   await settle(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForSelector('canvas:not([data-ready])');
@@ -599,6 +619,7 @@ async function staticLinks(page) {
 
 async function screening(page) {
   await open(page);
+  await engage(page);
   await settle(page);
   await button(page, 'Play film').click();
   const result = await page.evaluate(async () => {
@@ -610,7 +631,7 @@ async function screening(page) {
       previous = 0,
       drift = 0;
     const chapters = new Set();
-    while (time < runtime && performance.now() - elapsed < 90000) {
+    while (time < Number(input.max) && performance.now() - elapsed < 90000) {
       await new Promise(requestAnimationFrame);
       time = input.valueAsNumber;
       if (time + 0.2 < previous) throw Error('Playback reversed at ' + time);

@@ -52,7 +52,16 @@ function mount(
   let lastMotion = 0;
   let epoch = 0;
   let hudTimer = 0;
+  // The responsive poster is the actual opening frame. Don't import Three,
+  // decode four full photographs or allocate a GPU context for an idle visit.
+  let engaged = false;
+  function engage() {
+    if (engaged) return;
+    engaged = true;
+    void chooseRenderer();
+  }
   function wakeControls() {
+    engage();
     clearTimeout(hudTimer);
     root.removeAttribute('data-idle');
     if (status.playing)
@@ -107,7 +116,7 @@ function mount(
     const { saveData } =
       (navigator as Navigator & { connection?: { saveData?: boolean } })
         .connection ?? {};
-    if (motion.matches || saveData || document.hidden) return;
+    if (!engaged || motion.matches || saveData || document.hidden) return;
     try {
       const { createRenderer } = await import('./scene/render');
       if (signal.aborted || motion.matches || renderer || document.hidden)
@@ -124,6 +133,8 @@ function mount(
 
   function draw(t: number, writeScroll = false, now?: number) {
     time = Math.max(0, Math.min(duration, t));
+    // Also cover fragment links, native scroll restoration and range seeks.
+    if (time > 0) engage();
     if (writeScroll) {
       const top = (time / duration) * maxScroll;
       window.scrollTo({ top, behavior: 'instant' });
@@ -375,7 +386,6 @@ function mount(
 
   measure();
   onHash();
-  void chooseRenderer();
   window.addEventListener('scroll', scroll, options);
   window.addEventListener('resize', measure, options);
   const takeover = () => {

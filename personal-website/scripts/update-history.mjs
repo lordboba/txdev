@@ -19,13 +19,13 @@
  *      when there is no remote — the view then omits the link entirely instead
  *      of inventing one.
  *   5. Refreshes the capture for the PROVISIONAL era only, by photographing the
- *      running site, when a dev/preview server is reachable AND a headless
+ *      running site with --capture when a server is reachable AND a headless
  *      browser can be found. The archived eras are never overwritten by a shot
  *      of today's site: their captures come from the museum miniatures, which
  *      are DOM rebuilds of those exact commits (see --capture).
  *
  * USAGE
- *   node scripts/update-history.mjs            # the normal pass (npm `prebuild`)
+ *   node scripts/update-history.mjs            # refresh manifest (Vercel prebuild)
  *   node scripts/update-history.mjs --capture  # also re-shoot every archived
  *                                              # era from the temporary
  *                                              # /concept/history-capture
@@ -129,6 +129,11 @@ const LIVE_FRAME_READY = `(() => {
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
 const captureArchive = args.has('--capture');
+// A local production build should not edit the tracked archive or probe
+// unrelated dev servers. Keep the automatic manifest on Vercel and the
+// explicit dry-run and capture commands available everywhere.
+if (process.env.npm_lifecycle_event === 'prebuild' && !process.env.VERCEL)
+  process.exit(0);
 
 let noteCount = 0;
 
@@ -702,30 +707,16 @@ async function main() {
   const eras = [...authored, ...appendedEras];
   /* Only a generated era depicts the site as it stands right now. */
   const live = appendedEras[appendedEras.length - 1] ?? null;
-  /*
-   * Re-shooting the live page on every build would rewrite a half-megabyte PNG
-   * each time and dirty the tree for nothing. The capture is only refreshed
-   * when the commit it claims to depict has actually moved, when the file is
-   * missing, or when --capture asks for the whole archive.
-   */
-  const liveShotIsCurrent =
-    live !== null &&
-    !captureArchive &&
-    /* No git means no evidence the head moved, so nothing is re-shot. */
-    (head === null || previous.headCommit === head.commit) &&
-    existsSync(join(SHOT_DIR, `${live.commit}.png`));
 
   /* ---- captures --------------------------------------------------------- */
 
-  const origin = dryRun ? null : await findOrigin();
-  const browser = findBrowser();
+  const origin = dryRun || !captureArchive ? null : await findOrigin();
+  const browser = origin ? findBrowser() : null;
 
   if (dryRun) {
     note('--dry-run: captures skipped');
-  } else if (liveShotIsCurrent) {
-    console.log(`history: ${live.commit}.png already depicts this head`);
-  } else if (!live && !captureArchive) {
-    console.log('history: every era is archived; no live capture needed');
+  } else if (!captureArchive) {
+    console.log('history: updated manifest only');
   } else if (!origin) {
     note('no dev/preview server reachable; capture skipped');
   } else if (!browser) {
@@ -734,7 +725,7 @@ async function main() {
     const camera = openCamera(browser);
 
     try {
-      if (live && !liveShotIsCurrent) {
+      if (live) {
         const ok = await camera.capture(
           `${origin}/`,
           join(SHOT_DIR, `${live.commit}.png`),
@@ -748,30 +739,28 @@ async function main() {
         );
       }
 
-      if (captureArchive) {
-        for (const era of eras) {
-          if (era === live) {
-            continue;
-          }
-
-          const url = `${origin}/concept/history-capture/${era.commit}`;
-
-          if (!(await reachable(url))) {
-            note(`capture harness has no page for ${era.commit}; skipped`);
-            continue;
-          }
-
-          const ok = await camera.capture(
-            url,
-            join(SHOT_DIR, `${era.commit}.png`),
-            ARCHIVE_SETTLE_MS,
-          );
-          console.log(
-            ok
-              ? `history: captured ${era.commit}.png`
-              : `note: capture of ${era.commit} produced nothing`,
-          );
+      for (const era of eras) {
+        if (era === live) {
+          continue;
         }
+
+        const url = `${origin}/concept/history-capture/${era.commit}`;
+
+        if (!(await reachable(url))) {
+          note(`capture harness has no page for ${era.commit}; skipped`);
+          continue;
+        }
+
+        const ok = await camera.capture(
+          url,
+          join(SHOT_DIR, `${era.commit}.png`),
+          ARCHIVE_SETTLE_MS,
+        );
+        console.log(
+          ok
+            ? `history: captured ${era.commit}.png`
+            : `note: capture of ${era.commit} produced nothing`,
+        );
       }
     } finally {
       camera.close();
