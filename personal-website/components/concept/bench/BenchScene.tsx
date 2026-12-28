@@ -25,7 +25,6 @@ import {
   type SideProject,
 } from '../../../content/projectData';
 import { companyTags, type CompanyTag } from '../../../content/experienceData';
-import { journeyBeats } from '../../../content/journeyData';
 import { useConceptView } from '../conceptViewStore';
 import { exposeBenchDebug, isAblated } from './benchAblation';
 import {
@@ -156,7 +155,7 @@ const COVE_GREY = '#cfd3d7';
  * holding the gallery sweep together.
  */
 const SET_ENV = 0.42;
-const PHONE_TITLES = new Set(['iCalarms', 'Charades 2026']);
+const PHONE_TITLES = new Set(['iCalarms', 'UCLA Krillion']);
 
 /**
  * Bench top: top surface at y = 0, front edge pinned at z = 1.7 (just clear of
@@ -560,7 +559,7 @@ type Transform = {
  * A shallow arc rather than a bunch — laptops on the back line, the two phones
  * pushed forward into the gaps between them, so the four read as one cluster
  * with even margins and no device touching a viewport edge. Order follows
- * featuredProjects: iCalarms, Personal Env, Med Negotiate, Charades.
+ * featuredProjects: iCalarms, Personal Env, Med Negotiate, UCLA Krillion.
  */
 /*
  * The two laptops had interpenetrating chassis: rotated x half-extents of 1.37
@@ -572,7 +571,7 @@ type Transform = {
 /*
  * Restaged. Two products were being read through each other.
  *
- * The Charades phone stood at x 1.6 with the Med Negotiate laptop behind it at
+ * The right phone stood at x 1.6 with the Med Negotiate laptop behind it at
  * x 2.12 — 0.5 of lateral offset against a phone half a unit wide, so at every
  * pose in the parallax range the phone bisected the laptop's display and
  * neither product could be read. It moves out to 2.98 and forward, which puts
@@ -595,7 +594,7 @@ type Transform = {
  * keyboard well: the separation is now a value contrast rather than a hairline,
  * and it triples the gap.
  *
- * The Charades phone had the mirror problem on both sides at once. Its left
+ * The right phone had the mirror problem on both sides at once. Its left
  * edge sat 4px off the right MacBook's chassis edge, and its right edge stood
  * ~95px from the frame — an accent pressed against the border of the picture
  * with a tangency behind it. Bringing it inboard fixes both: the frame margin
@@ -655,30 +654,10 @@ const HIDDEN: Transform = {
 
 /** Sheen offsets so the four displays never share an identical highlight. */
 const SCREEN_SEEDS = [0, 0.19, -0.14, 0.33];
-/**
- * Per-capture exposure, in the same order as `featuredProjects`. Tyler's four
- * screenshots are not shot at one key: iCalarms and Charades are dark-UI, but
- * the Med Negotiate login panel is a near-white sheet that clipped to paper at
- * the shared 1.05 gain and lost the whole form. Index 2 comes down a third of a
- * stop so its panel keeps its type and card edges.
- */
-/*
- * Charades is the one saturated object on a monochrome bench, and it was also
- * the brightest — a full-bleed magenta/cyan card deck running at the same gain
- * as the grey UI around it, which made it the subject of a shot it is meant to
- * accent. Half a stop off (1.05 → 0.74) leaves it unmistakably the colour note
- * and stops it out-shouting four other products.
- */
-const SCREEN_GAINS = [1.05, 1.03, 0.92, 0.74];
+// Control highlights on the white login panel and the game's bright sky.
+const SCREEN_GAINS = [1.05, 1.03, 0.92, 0.82];
 
-/**
- * Source rectangles, in normalised image space measured from the top-left, for
- * the two screenshots that are marketing composites rather than raw captures.
- * Without these the cover-crop lands on the source's own status bar and, for
- * Charades, its own rendered device frame — a double status bar and a double
- * bezel inside the modeled one. Cropping below the status bar and inside the
- * drawn frame leaves only app content on the modeled display.
- */
+// Normalized capture bounds measured from the top left.
 type SourceRect = { x: number; y: number; w: number; h: number };
 
 const SCREEN_CROPS: Record<string, SourceRect> = {
@@ -700,23 +679,7 @@ const SCREEN_CROPS: Record<string, SourceRect> = {
    * cover fit has nothing left to trim off the nav title.
    */
   iCalarms: { x: 372 / 1600, y: 168 / 900, w: 306 / 1600, h: 612 / 900 },
-  /*
-   * Charades ships a landscape capture inside a drawn black device frame. A
-   * portrait display can only hold a column of it, so take the deck grid —
-   * app content, no chrome, and it survives the crop where the wordmark and
-   * subhead would be sliced mid-word.
-   *
-   * The rect is aligned to whole-card boundaries on the rightmost column
-   * (KIDS above ANIMALS, cards at 1267→1372 / 326→544 in source pixels) with a
-   * few px of gutter, so the modeled display shows two complete deck cards
-   * rather than a card sliced by the bezel and a half-occluded badge.
-   */
-  'Charades 2026': {
-    x: 1262 / 1600,
-    y: 310 / 900,
-    w: 116 / 1600,
-    h: 250 / 900,
-  },
+  'UCLA Krillion': { x: 0, y: 0, w: 1, h: 1 },
   /*
    * Left-anchored, and only in x — no crop in y.
    *
@@ -2239,21 +2202,12 @@ function getTabletScreenTexture(repaint: () => void) {
 const JOURNEY_SCREEN_W = 1296;
 const JOURNEY_SCREEN_H = 812;
 
-/*
- * The screen's copy is the wake beat's copy, never a fork of it: the question
- * is the beat's first story line and the affordance its call-to-action, with
- * the same trailing-period trim WakeScreen applies (uppercase is texture-only
- * styling). Editing content/journeyData.ts re-paints this texture and the DOM
- * twin together.
- */
-const journeyWakeBeat = journeyBeats[0];
-const JOURNEY_TITLE = journeyWakeBeat.story[0];
-const JOURNEY_AFFORDANCE = (journeyWakeBeat.story[2] ?? 'Learn more.')
-  .replace(/\.$/, '')
-  .toUpperCase();
-/** Seconds per typed glyph; the whole question lands in about half a second. */
+// The laptop opens the same gallery as /journey.
+const JOURNEY_TITLE = 'Journey';
+const JOURNEY_AFFORDANCE = 'VIEW PHOTOS';
+/** Seconds per typed glyph; the title lands in about half a second. */
 const JOURNEY_TYPE_PACE = 0.045;
-/** Seconds the LEARN MORE affordance takes to fade up after the last glyph. */
+/** Seconds the gallery link takes to fade up after the last glyph. */
 const JOURNEY_AFFORDANCE_RAMP = 0.22;
 const JOURNEY_WAKE_TOTAL =
   JOURNEY_TITLE.length * JOURNEY_TYPE_PACE + JOURNEY_AFFORDANCE_RAMP;
@@ -3341,7 +3295,7 @@ function ContactCore({
    * sign is shared by construction — a laptop and a phone stand cannot be
    * throwing opposite ways. What they *can* differ by is the yaw of the group
    * this sits inside, since the offset below is stated in the host's local
-   * frame: the right MacBook is yawed −0.3 and the Charades phone −0.5, which
+   * frame: the right MacBook is yawed −0.3 and the right phone −0.5, which
    * turns the shared vector by 17° and 29° respectively. Worked through, the
    * right laptop lands its pool at world (0.143, −0.023) and the phone at
    * (0.037, +0.002) — both firmly camera-right, and the z terms that differ in

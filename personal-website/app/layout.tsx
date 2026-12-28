@@ -1,37 +1,28 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import {
-  Cormorant_Garamond,
-  IBM_Plex_Sans,
-  IBM_Plex_Mono,
-} from 'next/font/google';
+import '@fontsource/ibm-plex-sans/latin-300.css';
+import '@fontsource/ibm-plex-sans/latin-300-italic.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-400-italic.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-500-italic.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-600-italic.css';
+import '@fontsource/ibm-plex-mono/latin-300.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-300.css';
+import '@fontsource/cormorant-garamond/latin-300-italic.css';
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-400-italic.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-600-italic.css';
 import './globals.css';
 import { FestivalMount } from '@/components/festival/FestivalMount';
 import { getAllPostMeta } from '@/lib/blog';
 import { isFestivalEnabledOnServer } from '@/lib/festival';
-
-const display = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const sans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const mono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['300', '400', '500'],
-  variable: '--font-mono',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -62,11 +53,10 @@ export const metadata: Metadata = {
     images: ['https://tylerx.dev/lordboba.png'],
   },
   icons: {
-    icon: [
-      { rel: 'icon', url: '/icon.png' },
-      { rel: 'apple-touch-icon', url: '/icon.png' },
-      { rel: 'shortcut icon', url: '/icon.png' },
-    ],
+    // A 192px export of app/icon.png. Keep the full-size art out of the
+    // initial page transfer, especially on the data-saving edition.
+    icon: '/favicon.png',
+    apple: '/favicon.png',
   },
 };
 
@@ -110,7 +100,7 @@ export default async function RootLayout({
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${display.variable} ${sans.variable} ${mono.variable}`}
+      className="portfolio-fonts"
     >
       <head>
         <Script
@@ -120,19 +110,6 @@ export default async function RootLayout({
         />
       </head>
       <body className="bg-background text-foreground">
-        {process.env.NODE_ENV === 'development' && (
-          <>
-            <Script
-              src="//unpkg.com/react-grab/dist/index.global.js"
-              crossOrigin="anonymous"
-              strategy="afterInteractive"
-            />
-            <Script
-              src="//unpkg.com/@react-grab/mcp/dist/client.global.js"
-              strategy="lazyOnload"
-            />
-          </>
-        )}
         <div className="grain-overlay" aria-hidden="true" />
         {children}
         {festivalOn && <FestivalMount posts={festivalPosts} />}

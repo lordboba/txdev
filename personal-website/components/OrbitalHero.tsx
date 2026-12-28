@@ -221,7 +221,7 @@ export function OrbitalHero({
                   reducedMotion={reducedMotion}
                 />
               </div>
-              <Link href="/" className="terminal-toggle-btn">
+              <Link href="/bench" className="terminal-toggle-btn">
                 <span aria-hidden="true">←</span>
                 Bench
               </Link>

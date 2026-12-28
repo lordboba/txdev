@@ -32,7 +32,7 @@ log(
   `Starting measurement: url=${BASE_URL}, ablate=${ABLATE || '(none)'}, settle=${SETTLE_MS}ms`,
 );
 
-const pageUrl = `${BASE_URL}/?bench-debug=1${ABLATE ? `&ablate=${ABLATE}` : ''}`;
+const pageUrl = `${BASE_URL}/bench?bench-debug=1${ABLATE ? `&ablate=${ABLATE}` : ''}`;
 const profileDir = mkdtempSync(join(tmpdir(), 'bench-ablate-'));
 
 log(`Page URL: ${pageUrl}`);

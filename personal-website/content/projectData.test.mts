@@ -22,7 +22,7 @@ test('featured and side projects are derived from one canonical catalog', async 
   );
   assert.deepEqual(
     featuredProjects.map((project) => project.title),
-    ['iCalarms', 'Personal Env', 'Med Negotiate', 'Charades 2026'],
+    ['iCalarms', 'Personal Env', 'Med Negotiate', 'UCLA Krillion'],
   );
 
   for (const featured of featuredProjects) {
@@ -35,7 +35,7 @@ test('featured and side projects are derived from one canonical catalog', async 
     assert.equal(featured.role, canonical.bench.role);
     assert.equal(featured.description, canonical.bench.description);
     assert.equal(featured.accent, canonical.bench.accent);
-    assert.equal(featured.image, canonical.image);
+    assert.equal(featured.image, canonical.bench.image ?? canonical.image);
     assert.equal(featured.link, canonical.link);
   }
 

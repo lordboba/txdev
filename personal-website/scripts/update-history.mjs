@@ -93,10 +93,8 @@ const SHOT_SCALE = 0.5;
 const MIN_SHOT_BYTES = 3_000;
 
 /**
- * How long a page is left running before the shutter. The archived eras are
- * static DOM; the live homepage is a WebGL scene that loads textures, plays an
- * intro, and damps every transform into place, and photographing it early gets
- * an empty grey room.
+ * The archived eras are static DOM. A live capture waits for the homepage
+ * to paint its opening frame and load the display fonts.
  */
 const ARCHIVE_SETTLE_MS = 3_500;
 /*
@@ -116,6 +114,17 @@ const LIVE_SETTLE_MS = 45_000;
 /** Polling period for the settle flag, and the hold after it goes true. */
 const SETTLE_POLL_MS = 400;
 const SETTLE_HOLD_MS = 1_200;
+
+// Accept either the responsive print or the live opening exposure. Keep
+// the previous Bench probe for servers still showing the earlier homepage.
+const LIVE_FRAME_READY = `(() => {
+  const film = document.querySelector('[data-film]');
+  if (!film) return document.documentElement.dataset.benchSettled === 'true';
+  return document.fonts.status === 'loaded' &&
+    !!film.querySelector('input[aria-valuetext]') &&
+    (!!film.querySelector('canvas[data-ready]') ||
+      film.querySelector('picture img')?.naturalWidth > 0);
+})()`;
 
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
@@ -362,16 +371,15 @@ async function findOrigin() {
 
 /**
  * Injected before any page script runs. A capture of the site is a capture of
- * the *site*: the Next dev overlay and the react-grab toolbar are local tooling
- * and have no business being archived into the history view. The observer is
- * there because both mount themselves late and would otherwise re-appear after
- * the style element is replaced during hydration.
+ * the *site*: the Next dev overlay is local tooling and has no business being
+ * archived into the history view. The observer keeps the style in place when
+ * the overlay mounts late or hydration replaces the style element.
  */
 const HIDE_TOOLING = `
 (() => {
   const style = document.createElement('style');
   style.textContent =
-    'nextjs-portal,[data-react-grab],[data-nextjs-toast],#__next-build-watcher{display:none!important}';
+    'nextjs-portal,[data-nextjs-toast],#__next-build-watcher{display:none!important}';
   const attach = () => (document.head || document.documentElement).appendChild(style);
   attach();
   new MutationObserver(() => {
@@ -530,8 +538,7 @@ function openCamera(browser) {
           const probe = await send(
             'Runtime.evaluate',
             {
-              expression:
-                "document.documentElement.dataset.benchSettled === 'true'",
+              expression: LIVE_FRAME_READY,
               returnByValue: true,
             },
             session,
@@ -773,11 +780,16 @@ async function main() {
 
   /* ---- manifest --------------------------------------------------------- */
 
+  // The archive can outlive a card on the Bench. Keep previously linked
+  // captures while the files still exist, without adding cards to the shelf.
   const shots = {};
-
-  for (const era of eras) {
-    if (existsSync(join(SHOT_DIR, `${era.commit}.png`))) {
-      shots[era.commit] = `/history/${era.commit}.png`;
+  const shotCommits = new Set([
+    ...Object.keys(previous.shots).filter((id) => /^[a-f0-9]{7,40}$/.test(id)),
+    ...eras.map((era) => era.commit),
+  ]);
+  for (const commit of shotCommits) {
+    if (existsSync(join(SHOT_DIR, `${commit}.png`))) {
+      shots[commit] = `/history/${commit}.png`;
     }
   }
 

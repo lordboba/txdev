@@ -108,7 +108,7 @@ const loaded = waitForEvent('Page.loadEventFired');
 log('Sending navigate...');
 await send(
   'Page.navigate',
-  { url: 'http://localhost:3100/?bench-debug=1' },
+  { url: 'http://localhost:3100/bench?bench-debug=1' },
   sessionId,
 );
 log('Navigate sent, starting race...');

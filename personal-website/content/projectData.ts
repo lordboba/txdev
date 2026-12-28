@@ -1,5 +1,7 @@
 export type BenchProjectData = {
   order: number;
+  /** Optional native capture for a different device aspect ratio. */
+  image?: string;
   role: string;
   description: string;
   accent: string;
@@ -7,6 +9,8 @@ export type BenchProjectData = {
 
 export type Project = {
   title: string;
+  /** Short public copy for compact views such as the film credits. */
+  summary?: string;
   role: string;
   description: string;
   proof: string;
@@ -39,7 +43,32 @@ export type SideProject = {
 
 export const projects: Project[] = [
   {
+    title: 'UCLA Krillion',
+    summary:
+      'Walk from the Hill to Royce Hall in seven daily trivia questions.',
+    role: 'Creator',
+    description:
+      'A pixel art walk across UCLA. Each stop brings a campus trivia question. Rarer correct answers earn more points.',
+    proof:
+      'Play the daily seven questions or take a practice walk with the Bruin.',
+    proofLabel: 'Live game',
+    tech: ['JavaScript', 'Canvas'],
+    link: 'https://uclakrillion.dev/',
+    linkLabel: 'Play UCLA Krillion',
+    image: '/projects/ucla-krillion.png',
+    bench: {
+      order: 3,
+      image: '/projects/ucla-krillion-phone.png',
+      role: 'Campus trivia',
+      description:
+        'Guide a Bruin from the Hill to Royce Hall. Find the rarest correct answer at each stop.',
+      accent: 'JavaScript / Canvas',
+    },
+  },
+  {
     title: 'iCalarms',
+    summary:
+      'Turn calendar events into iPhone alarms and set your own snooze rules.',
     role: 'iOS Product Engineer',
     description:
       'Calendar alarm app that lets people turn calendar events into configurable alarm rules, day timelines, snooze behavior, and App Store-ready support flows.',
@@ -60,6 +89,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Charades 2026',
+    summary: 'Tilt your phone to play. Pick one of 178 decks or make your own.',
     role: 'iOS Product Engineer',
     description:
       'Native SwiftUI party game with a large bundled deck catalog, custom decks, tilt-controlled gameplay, StoreKit commerce, and release verification gates.',
@@ -70,16 +100,11 @@ export const projects: Project[] = [
     link: 'https://charades-2026.vercel.app',
     linkLabel: 'Open website',
     image: '/projects/charades-2026.png',
-    bench: {
-      order: 3,
-      role: 'iOS game',
-      description:
-        'A native party game with custom decks, tilt controls, commerce, and release gates.',
-      accent: 'SwiftUI / StoreKit 2',
-    },
   },
   {
     title: 'Personal Env',
+    summary:
+      'Store project secrets in Apple Keychain and unlock them with Touch ID.',
     role: 'macOS Product Engineer',
     description:
       'Native macOS utility for developers managing project environment variables with Apple Keychain storage, device authentication, and explicit local folder approval.',
@@ -100,6 +125,8 @@ export const projects: Project[] = [
   },
   {
     title: 'Personal Software Builder',
+    summary:
+      'Run and customize open-source apps on your desktop. Review commands before they run.',
     role: 'Desktop Product Engineer',
     description:
       'Desktop workbench for cloning, inspecting, running, and personalizing open-source projects with visible approvals around local repo mutation.',
@@ -113,6 +140,8 @@ export const projects: Project[] = [
   },
   {
     title: 'Med Negotiate',
+    summary:
+      'Check each charge on a medical bill against market prices and draft a reply to the provider.',
     role: 'Full Stack AI Engineer',
     description:
       'Medical bill negotiation workflow that extracts line items, audits charges against market pricing, and drafts provider outreach through a case dashboard.',
@@ -133,6 +162,8 @@ export const projects: Project[] = [
   },
   {
     title: 'Multiplayer Card Games',
+    summary:
+      'Find a match and play Fish or Viet Cong with other players in your browser.',
     role: 'Product Engineer',
     description:
       'Full-stack platform for playing Fish and Viet Cong online with synchronized state, matchmaking, and polished animations.',
@@ -146,6 +177,8 @@ export const projects: Project[] = [
   },
   {
     title: 'StonksGame',
+    summary:
+      'Trade simulated stocks on Discord using live market data and compete on a leaderboard.',
     role: 'Creator',
     description:
       'Discord bot that runs live stock-trading simulations complete with leaderboards, analytics, and Alpha Vantage powered data feeds.',
@@ -159,6 +192,8 @@ export const projects: Project[] = [
   },
   {
     title: 'Wildfire Detection',
+    summary:
+      'A model reads air quality data and sends an alert when it detects wildfire risk.',
     role: 'ML Engineer',
     description:
       'Telemetry pipeline that ingests air-quality data and flags wildfire risk via TensorFlow models and alerting hooks.',
@@ -171,6 +206,8 @@ export const projects: Project[] = [
   },
   {
     title: 'DocuPilot',
+    summary:
+      'Ask a Google Drive assistant to summarize documents and update tasks in chat.',
     role: 'Workflow Engineer',
     description:
       'Google Drive agent that executes document workflows from natural language chat, handling routing, summarization, and task updates.',
@@ -183,6 +220,8 @@ export const projects: Project[] = [
   },
   {
     title: 'Kinetic',
+    summary:
+      'Turn course material into live lessons with an AI instructor and teaching assistant.',
     role: 'Full Stack Engineer',
     description:
       'Automated lecture builder that uses instructor and TA agents to deliver multi-modal lessons with live collaboration tools.',
@@ -196,6 +235,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Grow & Give',
+    summary: 'A habit tracker for students, with personal goals and reminders.',
     role: 'iOS Developer',
     description:
       'SwiftUI productivity app that helps students set goals and stay accountable through habit tracking and gentle reminders.',
@@ -217,7 +257,7 @@ export const featuredProjects: FeaturedProject[] = projects
         title: project.title,
         role: project.bench.role,
         description: project.bench.description,
-        image: project.image,
+        image: project.bench.image ?? project.image,
         link: project.link,
         accent: project.bench.accent,
         order: project.bench.order,

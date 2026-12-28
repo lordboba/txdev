@@ -1,12 +1,12 @@
 ---
 name: bench-ui-testing
-description: Run and visually verify the public Bench homepage and its WebGL-backed record views.
+description: Run and visually verify the public Bench page and its WebGL-backed record views.
 ---
 
 # Local setup
 
 - From `personal-website`, use Node 24 (`source ~/.nvm/nvm.sh && nvm use 24` in nvm environments), `npm install`, then `npm run dev`.
-- Open `http://localhost:3000/`; the homepage is public and needs no authentication.
+- Open `http://localhost:3000/bench`; the homepage is public and needs no authentication.
 - Software WebGL can take tens of seconds to mount and camera transitions can be slow. Wait for actual scene pixels before asserting visual state.
 
 # UI checks

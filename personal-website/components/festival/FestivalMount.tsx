@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ComponentProps } from 'react';
 
 import { useWebGLSupport } from '@/components/concept/shared/runtime';
 import type { BlogPostMeta } from '@/lib/blog';
@@ -81,12 +81,21 @@ function subscribeGate() {
   return () => {};
 }
 
+// Probing support creates a real context. Leave the GPU alone on routes
+// without this layer, including the film's static and hidden editions.
+function FestivalWithWebGL(props: ComponentProps<typeof MidAutumnLayer>) {
+  const webGL = useWebGLSupport();
+  return webGL ? <MidAutumnLayer {...props} /> : null;
+}
+
 export function FestivalMount({ posts }: { posts: BlogPostMeta[] }) {
   const pathname = usePathname();
-  const webGL = useWebGLSupport();
   const gate = useSyncExternalStore(subscribeGate, getGate, getServerGate);
 
-  if (!gate?.active || !webGL || !isFestivalRoute(pathname)) return null;
+  if (pathname === '/' || !gate?.active || !isFestivalRoute(pathname))
+    return null;
 
-  return <MidAutumnLayer posts={posts} seed={gate.seed} pathname={pathname} />;
+  return (
+    <FestivalWithWebGL posts={posts} seed={gate.seed} pathname={pathname} />
+  );
 }
