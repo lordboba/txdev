@@ -34,7 +34,10 @@ vec3 bevel(float x,float run,float warmth){
 // and stays with it when it becomes the outgoing shot, so a cut never jumps.
 vec3 expose(sampler2D img,vec4 crop,float signX,float pan,float settle,float upright){
   // A two-up spread lets both faces in the tall office selfie stay in shot.
-  float spread=smoothstep(1.,1.45,aspect)*(smoothstep(9.34,9.72,clock)-smoothstep(10.64,10.95,clock));
+  // Open the office panel before sliding the divider off the left edge.
+  // Both pictures must be full-width again when the next pair is bound.
+  float spread=smoothstep(1.,1.45,aspect)*smoothstep(9.34,9.72,clock)
+    *(1.-smoothstep(10.23,10.52,clock));
   float width=1.-.437*spread;
   vec2 span=min(vec2(1.),vec2(aspect*width/.75,.75/(aspect*width)));
   vec2 panel=vec2((st.x-.5)/width+.5-signX*spread*.40,st.y);
@@ -74,7 +77,10 @@ void main(){
   float diagonal=mix(along.x,1.-along.x,hand)+mix(.24,.14,upright)*(along.y-.5);
   float edge=mix(-.22,1.26,change)-diagonal;
   float split=smoothstep(1.,1.45,aspect);
-  if(clock>=9.34&&clock<10.64)edge=mix(edge,st.x-.44+.13*(st.y-.5)-.66*(1.-change),split);
+  if(clock>=9.34&&clock<10.64){
+    float divider=.44+.66*(1.-change)-.64*smoothstep(10.28,10.64,clock);
+    edge=mix(edge,st.x-divider+.13*(st.y-.5),split);
+  }
   if(clock>=10.64&&clock<10.95)edge=mix(edge,change*1.2-st.x-.06+.09*(st.y-.5),split);
   // Distance from the cut in picture heights, whatever its slope.
   float slope=length(vec2(dFdx(edge),dFdy(edge)));
