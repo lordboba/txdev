@@ -1,10 +1,6 @@
 name: Film review
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/film-review.yml'
-      - 'personal-website/scripts/record-launch.mjs'
 
 permissions:
   contents: read

@@ -71,8 +71,7 @@ async function pointer() {
       'position:fixed;z-index:2147483647;pointer-events:none;top:0;left:0;display:block;filter:drop-shadow(0 2px 3px #0008)';
     document.body.appendChild(marker);
     function move(a, b) {
-      marker.style.transform =
-        'translate(' + (a - 3) + 'px,' + (b - 2) + 'px)';
+      marker.style.transform = 'translate(' + (a - 3) + 'px,' + (b - 2) + 'px)';
     }
     move(x, y);
     addEventListener('pointermove', (e) => move(e.clientX, e.clientY));
