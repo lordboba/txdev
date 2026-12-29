@@ -71,6 +71,12 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      # Keep audit metadata separate from setup-node's package tarball cache.
+      # npm still requests the advisory report from the registry on every run.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.npm/_cacache
+          key: audit-${{ runner.os }}-node24-${{ hashFiles('personal-website/package-lock.json') }}
       - name: Report existing and new dependency advisories
         continue-on-error: true
         run: npm audit --package-lock-only
