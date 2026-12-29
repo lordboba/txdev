@@ -28,6 +28,7 @@ globalThis.window = {
 };
 
 const {
+  benchFrameDelta,
   closeBenchGallery,
   closeBenchJourney,
   openBenchGallery,
@@ -62,6 +63,29 @@ const {
 function pressEscape() {
   [...keydownListeners].forEach((listener) => listener({ key: 'Escape' }));
 }
+
+test('a slow Journey flight follows elapsed time after the first frame in each direction', () => {
+  setBenchRenderInvalidator(() => {});
+  try {
+    assert.equal(benchFrameDelta(60, false), 1 / 30);
+    for (let opening = 0; opening < 2; opening++) {
+      openBenchJourney();
+      assert.equal(benchFrameDelta(60, false), 1 / 30);
+      assert.equal(benchFrameDelta(1 / 60, true), 1 / 60);
+      assert.equal(benchFrameDelta(0.5, true), 0.5);
+      revealBenchJourney();
+      closeBenchJourney();
+      assert.equal(benchFrameDelta(60, true), 1 / 30);
+      assert.equal(benchFrameDelta(0.5, false), 0.5);
+      releaseBenchJourney();
+      assert.equal(benchFrameDelta(0.5, false), 1 / 30);
+    }
+  } finally {
+    closeBenchJourney();
+    releaseBenchJourney();
+    setBenchRenderInvalidator(null);
+  }
+});
 
 test('opening the journey stands the camera-owning sub-views down', () => {
   setBenchTagSelection(2);

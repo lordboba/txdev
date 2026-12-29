@@ -34,6 +34,7 @@ import {
   usePointerListener,
 } from '../shared/runtime';
 import {
+  benchFrameDelta,
   clearBenchGalleryPiece,
   clearBenchHistorySelection,
   clearBenchSelection,
@@ -7982,7 +7983,7 @@ function Scene({
   });
 
   useFrame(({ camera, gl, invalidate }, rawDelta) => {
-    const delta = Math.min(rawDelta, 1 / 30);
+    const delta = benchFrameDelta(rawDelta, transit.current.view === 'journey');
     const lambda = reducedMotion ? 80 : 3.2;
     const galleryState = readBenchGallery();
     /*

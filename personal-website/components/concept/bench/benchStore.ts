@@ -314,6 +314,16 @@ export type BenchJourney = {
 let journey: BenchJourney = { open: false, mounted: false };
 const journeyListeners = new Set<() => void>();
 
+// On demand, the first frame can include minutes spent idle. Keep the small
+// initial step, then let the camera's exponential easing use real elapsed time
+// on the flight in and out. Capping every step at 1/30 s can leave the photo
+// viewer waiting for dozens of very slow WebGL frames before it can open.
+export function benchFrameDelta(seconds: number, wasJourney: boolean) {
+  return journey.mounted && journey.open === wasJourney
+    ? seconds
+    : Math.min(seconds, 1 / 30);
+}
+
 function commitJourney(next: BenchJourney) {
   if (journey.open === next.open && journey.mounted === next.mounted) {
     return;
