@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useCallback, useRef, useState } from 'react';
 import type { Credit, Scene } from '@/content/film';
 import '@fontsource/inter-tight/latin-700.css';
-import { Monogram } from './Monogram';
+import '@fontsource/inter-tight/latin-500.css';
 import { Title } from './Title';
 import { pad, stamp, useFilm } from './useFilm';
 import styles from './Film.module.css';
@@ -217,7 +217,7 @@ export function Film({
   }, []);
   const intro = active === 0;
   const finale = scene.id === 'contact';
-  const playLabel = playing ? 'Pause film' : 'Play film';
+  const playLabel = playing ? 'Pause' : 'Play';
 
   function open(section?: Scene) {
     pause();
@@ -256,7 +256,14 @@ export function Film({
               onClick={() => jump(0)}
               aria-label="Tyler Xiao · Back to the beginning"
             >
-              <Monogram />
+              <Image
+                unoptimized
+                src="/favicon.png"
+                alt=""
+                width={48}
+                height={48}
+                loading="eager"
+              />
             </button>
           </h1>
           <nav aria-label="Portfolio">
@@ -315,7 +322,6 @@ export function Film({
           {finale ? (
             <>
               <h2 className={styles.srOnly}>Tyler Xiao</h2>
-              <p>Software engineer &nbsp;·&nbsp; UCLA</p>
               <div className={styles.actions}>
                 <button
                   className={styles.action}
@@ -331,11 +337,6 @@ export function Film({
             </>
           ) : (
             <>
-              <p className={styles.kicker}>
-                <span>{pad(active + 1)}</span>
-                <i />
-                {scene.chapter}
-              </p>
               <h2>
                 {intro ? (
                   <>
@@ -345,11 +346,8 @@ export function Film({
                   scene.title
                 )}
               </h2>
-              {scene.id === 'work' ? (
-                <FeaturedGames links={scene.links} />
-              ) : (
-                <p className={styles.copy}>{scene.copy}</p>
-              )}
+              {scene.bio && <p className={styles.bio}>{scene.bio}</p>}
+              {scene.id === 'work' && <FeaturedGames links={scene.links} />}
               <div className={styles.actions}>
                 {intro ? (
                   <button onClick={play} className={styles.action}>
@@ -363,11 +361,6 @@ export function Film({
                     onClick={() => open(scene)}
                   >
                     {scene.action} <Arrow />
-                  </button>
-                )}
-                {intro && (
-                  <button className={styles.secondary} onClick={() => jump(1)}>
-                    <Arrow angle={90} /> Scroll to explore
                   </button>
                 )}
               </div>

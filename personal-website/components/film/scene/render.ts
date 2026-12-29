@@ -14,7 +14,7 @@ import {
 import type { Scene } from '@/content/film';
 import { backdrop, fragment, mill, screenVertex, vertex } from './alloy';
 import { ease, floorLevel, letterPosition, positionCamera } from './camera';
-import { develop, dispatch, stock, type Plated } from './emulsion';
+import { develop, stock, type Plated } from './emulsion';
 import { castLetter, glyphs, letters, type Glyph } from './letters';
 import { montage } from './montage';
 import { lights } from './light';
@@ -80,7 +80,6 @@ export function createRenderer(
     field: { value: field },
     aspect: { value: 1 },
     videoMix: { value: 0 },
-    subtitle: { value: null as Texture | null },
     campus: { value: null as Texture | null },
   };
   const sky = new Mesh(
@@ -319,7 +318,6 @@ export function createRenderer(
     shared.sweep.value = (shot - 62.7) * 270 - 118;
     shared.campus.value = screen(shot < 7 ? 0 : shot, playing);
 
-    if (shot > 49 && shot < 58) shared.subtitle.value ??= dispatch(campus);
     lighting.update(shot, width / height, canvas.height);
     if (reel.opacity < 1) renderer.render(stage, camera);
     if (reel.opacity > 0) {
@@ -369,7 +367,6 @@ export function createRenderer(
     }
     reel.dispose();
     lighting.dispose();
-    shared.subtitle.value?.dispose();
     field.dispose();
     sky.geometry.dispose();
     sky.material.dispose();

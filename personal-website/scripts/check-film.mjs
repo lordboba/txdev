@@ -62,7 +62,15 @@ async function check(name, params, run) {
   }
 }
 
-const button = (page, name) => page.getByRole('button', { name, exact: true });
+const button = (page, name) =>
+  (name === 'Play' || name === 'Pause'
+    ? page.getByRole('group', { name: 'Film controls' })
+    : page
+  ).getByRole('button', { name, exact: true });
+const startButton = (page) =>
+  page
+    .locator('[data-film] section')
+    .getByRole('button', { name: 'Play', exact: true });
 const position = (p) =>
   p.getByRole('slider').evaluate((input) => input.valueAsNumber);
 async function open(page, suffix = '') {
@@ -145,7 +153,7 @@ async function mobilePlay(page, requests) {
   await open(page);
   assert.equal(await page.evaluate(() => window.glRequests), 0);
   assert.ok(!requests.some((url) => url.startsWith('/journey/')));
-  await button(page, 'Play film').tap();
+  await startButton(page).tap();
   await page.waitForFunction(
     () => document.querySelector('input').valueAsNumber > 0.4,
   );
@@ -179,7 +187,7 @@ async function mobileArmed(page, requests) {
   await open(page);
   await button(page, 'Sound off').tap();
   assert.ok(!requests.includes(score));
-  await button(page, 'Play film').tap();
+  await startButton(page).tap();
   await page.waitForFunction(() => {
     const audio = document.querySelector('audio');
     return !audio.muted && !audio.paused && audio.currentTime > 0.25;
@@ -244,7 +252,7 @@ async function corruptStill(page) {
   await Promise.all([page.waitForResponse('**' + photo), seek(page, 1)]);
   const poster = page.locator('picture img[src$="/home.webp"]');
   await poster.evaluate((img) => img.decode());
-  await button(page, 'Play film').waitFor();
+  await startButton(page).waitFor();
   assert.equal(await position(page), 1);
   await stationaryPhoto(page, 5);
   assert.equal(await page.evaluate(() => window.glRequests), 0);
@@ -275,7 +283,7 @@ async function mobileFailure(page, variant) {
   }, variant);
   await open(page);
   await button(page, 'Sound off').tap();
-  await button(page, 'Play film').tap();
+  await startButton(page).tap();
   await page.getByRole('status').waitFor();
   if (variant === 'blocked') await page.waitForFunction(() => window.glBlocked);
   await page.waitForSelector('[data-playing][data-idle]');
@@ -557,7 +565,22 @@ async function navigation(page) {
     await chapter(page, scene.id);
     assert.equal(new URL(page.url()).hash, '#' + scene.id);
     assert.equal(await position(page), scene.cue);
-    if (!i) continue;
+    const caption = page.locator('[data-film] section');
+    assert.equal(await caption.locator('p').count(), scene.bio ? 1 : 0);
+    if (scene.bio) {
+      assert.equal(await caption.locator('p').textContent(), scene.bio);
+      assert.equal(await caption.locator('h2').textContent(), scene.title);
+    }
+    if (!i) {
+      assert.equal(await page.title(), 'Tyler Xiao');
+      assert.equal(
+        (await caption.innerText()).trim().replace(/\s+/g, ' '),
+        'Tyler Xiao Play',
+      );
+      continue;
+    }
+    if (scene.id === 'posts')
+      assert.equal(await caption.locator('h2').innerText(), 'UCLA Simulator');
     await button(page, scene.action).click();
     const links = dialog.getByRole('link');
     await links.first().waitFor();
@@ -718,7 +741,10 @@ async function unavailable(page, requests) {
   await page.locator('picture img').evaluate((img) => img.decode());
   assert.ok(requests.includes('/film/frames/posts.webp'));
   assert.ok(!requests.includes('/film/campus.mp4'));
-  await button(page, 'Explore posts').click();
+  await button(
+    page,
+    scenes.find((scene) => scene.id === 'posts').action,
+  ).click();
   assert.equal(await page.locator('dialog a[href*="/status/"]').count(), 3);
 }
 
@@ -901,7 +927,7 @@ async function screening(page, requests, duration = runtime) {
   await open(page, duration === extended ? 'extended' : '');
   await engage(page);
   await button(page, 'Sound off').click();
-  await button(page, 'Play film').click();
+  await startButton(page).click();
   const result = await page.evaluate(async (end) => {
     const input = document.querySelector('input');
     const audio = document.querySelector('audio');

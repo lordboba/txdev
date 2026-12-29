@@ -54,7 +54,7 @@ export type Scene = {
   cue: number;
   chapter: string;
   title: string;
-  copy?: string;
+  bio?: string;
   image?: string;
   /** Secondary exposures, in placement order, independent of link order. */
   inserts?: string[];
@@ -88,13 +88,14 @@ export function composeFilm(
         beat.id === '03-first-app' && beat.editorialStatus === 'confirmed',
     )
     ?.refs.find((ref) => 'project' in ref)?.project;
-  if (!firstApp) throw new Error('First project needs confirmation');
+  const app = projects.find((project) => project.title === firstApp);
+  if (!firstApp || !app) throw new Error('First project needs confirmation');
   const scenes: Scene[] = [
     {
       id: 'home',
       start: 0,
       cue: 0,
-      chapter: 'In Motion',
+      chapter: 'Opening',
       title: 'Tyler Xiao',
       image: photos.park.src,
       inserts: [
@@ -102,23 +103,25 @@ export function composeFilm(
         photos.drones.src,
         projectImage('Charades 2026'),
       ],
-      copy: 'Software engineer · Computer science at UCLA',
       links: [],
     },
     {
       id: 'profile',
       start: 7,
       cue: 10,
-      chapter: 'Origins',
-      title: 'San Diego',
+      chapter: 'About me',
+      title: 'I grew up in San Diego.',
+      bio: 'Before college, I ran cross country, played cello and made games in Scratch. My first app was Grow & Give, a productivity app!',
       image: still('running-bib'),
       inserts: [still('scratch-or-cello'), projectImage(firstApp)],
-      copy:
-        'I ran cross-country, played cello, and wrote games in Scratch. My first app was ' +
-        firstApp +
-        '.',
-      action: 'Explore my story',
+      action: 'My story',
       links: [
+        {
+          title: app.title,
+          href: app.link,
+          image: app.image,
+          note: app.summary,
+        },
         {
           title: 'Walk through my journey',
           href: '/journey/play',
@@ -142,10 +145,9 @@ export function composeFilm(
       start: 15,
       cue: 18,
       chapter: 'Projects',
-      title: 'Side projects',
+      title: 'Projects',
       image: projectImage('UCLA Krillion'),
       inserts: ['/projects/ucla-krillion-walk.png'],
-      copy: 'Explore UCLA in 3D with friends or take a seven-question trivia walk from the Hill to Royce Hall.',
       action: 'All projects',
       links: projects.map((p) => ({
         title: p.title,
@@ -159,12 +161,11 @@ export function composeFilm(
       id: 'experience',
       start: 24,
       cue: 27,
-      chapter: 'Experience',
-      title: 'On the job',
+      chapter: 'Internship Experience',
+      title: 'Internship Experience',
       image: still('ramp-boat'),
       inserts: [still('ramp-construction')],
-      copy: 'At Ramp, I built tools for recruiters. At Decagon, I worked on AI infrastructure for developers.',
-      action: 'See my experience',
+      action: 'View timeline',
       links: [
         {
           title: 'Full timeline',
@@ -196,7 +197,6 @@ export function composeFilm(
       title: 'Sundays in LA',
       image: still('codex-demo'),
       inserts: [still('codex-matcha')],
-      copy: 'I host Codex workshops at UCLA and spend Sundays building with people I just met.',
       action: 'See highlights',
       links: [
         {
@@ -223,10 +223,9 @@ export function composeFilm(
       start: 40,
       cue: 43,
       chapter: 'Writing',
-      title: 'Field notes',
+      title: 'Writing',
       image: '/assets/blog/shared/me.jpeg',
-      copy: 'Notes from UCLA on building software, studying deep learning and finding my way into startups.',
-      action: 'Read my writing',
+      action: 'Read articles',
       links: [
         ...posts.map((p) => ({
           title: p.title,
@@ -245,11 +244,10 @@ export function composeFilm(
       start: 48,
       cue: 53,
       chapter: 'Posts on X',
-      title: 'UCLA, rebuilt',
+      title: 'UCLA Simulator',
       image: '/film/campus.jpg',
       video: '/film/campus.mp4',
-      copy: 'We rebuilt our campus in a browser. Fly over the brick paths and towers of UCLA.',
-      action: 'Explore posts',
+      action: 'Posts on X',
       links: [
         ...dispatches.map(({ id, ...item }) => ({
           ...item,

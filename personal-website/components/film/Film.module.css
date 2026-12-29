@@ -4,7 +4,6 @@
   --headline: 'Inter Tight', var(--font-sans), sans-serif;
   --side: clamp(24px, 4.5vw, 112px);
   --mono: var(--font-mono), monospace;
-  --serif: var(--font-display-stack);
   position: relative;
   height: calc(100dvh + clamp(7600px, 1200svh, 15000px));
   color-scheme: dark;
@@ -145,9 +144,7 @@
 .caption {
   opacity: var(--caption, 1);
 }
-.kicker,
 .caption h2,
-.copy,
 .header button {
   text-shadow: 0 1px 5px #0008;
 }
@@ -199,14 +196,11 @@
   top: max(env(safe-area-inset-top), 4.2vh);
 }
 .header h1 {
-  font-size: clamp(16px, 1.3vw, 24px);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
+  line-height: 0;
 }
 .header h1 button {
-  text-transform: inherit;
-  letter-spacing: inherit;
+  border-radius: 50%;
+  min-width: 44px;
 }
 .header nav,
 .routes,
@@ -247,52 +241,87 @@
 .finale {
   position: absolute;
   left: calc(var(--side) + 1.45vw);
-  top: 57%;
+  top: 51%;
   transform: translateY(-50%);
   width: min(43vw, 870px);
 }
-.kicker {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  font: 500 clamp(11px, 0.89vw, 16px) var(--mono);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.kicker span {
-  color: var(--amber);
-}
-.kicker i {
-  width: 42px;
-  height: 1px;
-  background: var(--amber);
-}
 .caption h2,
 .panelHeader h2 {
-  font: 500 clamp(64px, 7.8vw, 154px) / 0.99 var(--serif);
+  font: 700 clamp(54px, 6.9vw, 142px) / 0.99 var(--headline);
   letter-spacing: -0.049em;
   margin: 22px 0 16px -0.04em;
 }
 .screen[data-chapter='home'] h2:not(.panel h2) {
-  font: 700 clamp(70px, min(10.6vw, 16vh), 210px) / 0.9 var(--headline);
-  letter-spacing: -0.065em;
+  font: 700 clamp(70px, min(10.6vw, 16vh), 210px) / 1.04 var(--headline);
+  letter-spacing: -0.055em;
   margin: 20px 0 24px -0.045em;
   white-space: nowrap;
 }
 @media (aspect-ratio > 1/1) and (min-height: 621px) {
-  .screen[data-chapter='home'] .caption {
-    top: 51%;
-  }
   .screen[data-chapter='home'] .caption h2 span {
     display: block;
   }
 }
 .screen[data-chapter='home'] .action svg {
-  color: #bb2918;
+  color: #bf281b;
 }
-.header h1 svg {
-  width: clamp(42px, 3.7vw, 62px);
+.screen[data-chapter='posts'] .caption h2 {
+  max-width: 8em;
+  text-wrap: balance;
+}
+@media (max-aspect-ratio: 1/1) {
+  .screen[data-chapter='home'] .caption {
+    bottom: 19%;
+  }
+  .screen[data-chapter='work'] .shade::before {
+    --caption-line: min(55%, 84% - clamp(201px, 50vw, 330px));
+  }
+}
+.header h1 img {
+  width: clamp(39px, 3.6vw, 56px);
   height: auto;
+  border-radius: 50%;
+  transition: transform 180ms ease;
+}
+.header h1 button:is(:hover, :focus-visible) img {
+  transform: rotate(-7deg);
+}
+.screen[data-chapter='profile'] .caption h2 {
+  max-width: 9em;
+  font-size: clamp(35px, min(5.5vw, 9vh), 104px);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.bio {
+  max-width: 37ch;
+  font-size: clamp(16px, 1.35vw, 24px);
+  line-height: 1.48;
+  text-wrap: pretty;
+  color: #eeece9;
+  text-shadow: 0 1px 4px #000;
+}
+.screen[data-chapter='experience'] .caption h2 {
+  max-width: 9em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+@media (max-aspect-ratio: 1/1) {
+  .screen[data-chapter='profile'] .caption h2 {
+    font-size: clamp(31px, min(9.6vw, 5.6vh), 72px);
+  }
+  .screen[data-chapter='profile'] .shade::before {
+    --caption-line: min(60%, 84% - clamp(205px, 32vh, 355px));
+  }
+}
+@media (max-height: 570px) {
+  .bio {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .screen[data-chapter='profile'] .caption h2 {
+    font-size: clamp(23px, 6.5vh, 34px);
+    max-width: none;
+  }
 }
 .screen[data-chapter='work'] .caption {
   top: 50%;
@@ -301,14 +330,6 @@
   .screen[data-chapter='work'] .caption {
     top: auto;
   }
-}
-.copy {
-  max-width: min(92%, 480px);
-  font-size: clamp(16px, 1.28vw, 25px);
-  line-height: 1.6;
-  font-weight: 400;
-  color: #e4e4e6;
-  text-wrap: pretty;
 }
 .actions {
   gap: clamp(20px, 2.45vw, 56px);
@@ -341,11 +362,6 @@
   width: 100%;
   left: 0;
   opacity: var(--credits, 1);
-}
-.finale p {
-  font: 500 clamp(12px, 1.12vw, 18px) var(--mono);
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
 }
 .finale .actions {
   justify-content: center;
@@ -711,9 +727,6 @@
     padding: 0 20px;
     min-height: 48px;
   }
-  .copy {
-    font-size: 16px;
-  }
 }
 @media (max-aspect-ratio: 1/1) {
   .shade {
@@ -727,9 +740,8 @@
     );
   }
   .shade::before {
-    /* Anchor the fade to the caption area. On short phones the chapter
-       number can sit well above mid-frame, over a white strip of metal. */
-    --caption-line: min(60%, 84% - clamp(224px, 40vw, 286px));
+    /* Shade just the controls, keeping the face clear on short phones. */
+    --caption-line: min(68%, 84% - clamp(146px, 30vw, 194px));
     background: linear-gradient(
       180deg,
       transparent calc(var(--caption-line) - clamp(62px, 26vh - 56px, 210px)),
@@ -754,9 +766,6 @@
     font-size: clamp(50px, 17vw, 136px);
     margin: 15px 0 16px -0.035em;
   }
-  .copy {
-    max-width: 460px;
-  }
   .actions {
     margin-top: 22px;
   }
@@ -776,13 +785,6 @@
   }
   .header h1 {
     font-size: 15px;
-  }
-  .kicker {
-    font-size: 10px;
-    gap: 12px;
-  }
-  .kicker i {
-    width: 31px;
   }
   .transport {
     gap: 16px;
@@ -821,10 +823,6 @@
   .secondary {
     font-size: 13px;
     gap: 6px;
-  }
-  .copy {
-    font-size: 15px;
-    line-height: 1.5;
   }
   .panel {
     --top: max(24px, env(safe-area-inset-top));
@@ -895,12 +893,6 @@
   .caption {
     width: min(52vw, 465px);
   }
-  .caption .copy {
-    max-width: 85%;
-  }
-  .caption .secondary {
-    flex-shrink: 0;
-  }
 }
 @media (max-height: 620px) and (aspect-ratio > 1/1) {
   .panel {
@@ -919,10 +911,6 @@
     font-size: clamp(38px, min(11vh, 9.5vw), 70px);
     margin: 9px 0 7px;
   }
-  .copy {
-    font-size: 14px;
-    line-height: 1.4;
-  }
   .actions {
     margin-top: 12px;
   }
@@ -939,9 +927,6 @@
   .finale {
     top: 72%;
   }
-  .finale p {
-    font-size: 10px;
-  }
 }
 @media (max-width: 530px) and (aspect-ratio > 1/1) {
   .caption .actions {
@@ -949,10 +934,6 @@
   }
   .caption .action {
     padding-inline: 12px;
-  }
-  .caption .secondary {
-    font-size: 12px;
-    gap: 4px;
   }
 }
 @media (max-height: 580px) and (max-aspect-ratio: 1/1) {
@@ -1056,7 +1037,10 @@
 }
 .list h1,
 .list h2 {
-  font: 500 clamp(42px, 8vw, 88px) / 1.1 var(--font-display-stack);
+  font:
+    700 clamp(42px, 8vw, 88px) / 1.1 'Inter Tight',
+    var(--font-sans),
+    sans-serif;
   letter-spacing: -0.04em;
   margin-bottom: 14px;
 }

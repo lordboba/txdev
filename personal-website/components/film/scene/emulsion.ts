@@ -119,37 +119,6 @@ function paragraph(
   ctx.restore();
 }
 
-// A transparent second plate on the surface of the X. The titles are
-// editorial captions for the linked posts, not screenshots or embeds.
-export function dispatch(posts: Scene) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  ctx.translate(512, 256);
-  ctx.scale(32, 32);
-  const gradient = ctx.createLinearGradient(0, -8, 0, 8);
-  gradient.addColorStop(0, '#0000');
-  gradient.addColorStop(0.4, '#07131aae');
-  gradient.addColorStop(0.8, '#07131ae0');
-  gradient.addColorStop(1, '#07131a00');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(-16, -8, 32, 16);
-  const post = posts.links[0];
-  type(
-    ctx,
-    posts.links[posts.links.length - 1].title,
-    -8.6,
-    -1.8,
-    1.17,
-    'bold',
-    'monospace',
-    '#ffc389',
-  );
-  paragraph(ctx, post.title, -8.6, 0.96, 17.4, 1.69, 2.05);
-  return new CanvasTexture(canvas);
-}
-
 // Carry sky, foliage or ground past the end of a photo so it fills the casting.
 // The edge slice is mirrored, which keeps the join continuous. Draw this first
 // and place the photo with frame() at the same position.

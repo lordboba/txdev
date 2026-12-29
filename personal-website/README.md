@@ -1,11 +1,11 @@
 # Tyler Xiao Personal Website
 
-Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind CSS v4. The 35.81-second cut of _In Motion_ opens at `/`. The 72-second cut is at `/extended`. The interactive Studio Bench and its archive remain at `/bench`.
+Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind CSS v4. The 35.81-second cut opens at `/`. The 72-second cut is at `/extended`. The interactive Studio Bench and its archive remain at `/bench`.
 
 ## Watching and exploring
 
-- Scroll or swipe in either direction, drag the timeline or choose **Play film**. Scrolling during playback takes control. Opening a panel or hiding the tab pauses the film.
-- The score starts off. Select **Sound off** to enable it, then choose **Play film**. While playing, the same control mutes or restores the music. If the audio device rejects playback or its clock stops, the film continues silently. Use the speaker icon to retry. During live playback the navigation fades and returns on pointer movement or pause.
+- Scroll or swipe in either direction, drag the timeline or choose **Play**. Scrolling during playback takes control. Opening a panel or hiding the tab pauses the film.
+- The score starts off. Select **Sound off** to enable it, then choose **Play**. While playing, the same control mutes or restores the music. If the audio device rejects playback or its clock stops, the film continues silently. Use the speaker icon to retry. During live playback the navigation fades and returns on pointer movement or pause.
 - Use **Chapters** for a direct jump. Each chapter has a button for its project, story, writing or contact links. The top navigation also opens the project, writing and contact lists on desktop.
 - Space plays or pauses while viewing the film. Left and right change chapters. Home and End go to the beginning and end. On the timeline the arrow keys seek one second, or five with Shift. Tab reaches the chapter shortcut first. Escape closes a panel.
 - Link to `/#profile`, `/#work`, `/#experience`, `/#signals`, `/#writing`, `/#posts` or `/#contact`. The earlier `/#history` link forwards to `/bench#history` and preserves the query string.
@@ -20,7 +20,7 @@ Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind
 - `/blog`
 - `/blog/[slug]`
 - `/journey` and `/photos` — San Francisco, People, Good Eats and Moments. Swipe, use the arrow keys or click a thumbnail. Tap the print to see the whole photograph. Play or scrub the 2.15-second sketch. A fragment such as `/photos#aurora` opens that print.
-- `/journey/play` — the earlier interactive story, linked from the Origins chapter
+- `/journey/play` — the earlier interactive story, linked from About me
 - `/past-experience` — extended timeline and project archive
 - `/schedule-a-call` — Calendly booking page
 - `/terminal` — terminal-era homepage

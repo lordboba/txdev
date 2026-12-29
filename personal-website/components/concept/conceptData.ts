@@ -23,7 +23,7 @@ export const conceptViews: ConceptView[] = [
   {
     id: 'profile',
     index: '01',
-    label: 'In motion',
+    label: 'Profile',
     shortLabel: 'Profile',
     heading: 'Welcome to my site!',
     /*

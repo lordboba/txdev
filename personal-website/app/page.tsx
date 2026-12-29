@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import { Screening } from '@/components/film/Screening';
 import { short } from '@/content/cuts';
 
-const title = 'Tyler Xiao — In Motion';
-const description =
-  'Play UCLA Simulator and UCLA Krillion, see my other projects, and scroll through my photos in 3D.';
+const title = 'Tyler Xiao';
+const description = 'Tyler Xiao’s projects, photography and writing.';
 const url = 'https://www.tylerx.dev/';
 const poster = {
   url: new URL('film/tyler-xiao.jpg', url).href,

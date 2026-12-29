@@ -102,7 +102,6 @@ const vec3 ruby=vec3(1.,.105,.055);
 export const fragment = /*glsl*/ `
 ${common}
 uniform sampler2D plate;
-uniform sampler2D subtitle;
 uniform float sketch;
 uniform vec4 printWindow;
 uniform sampler2D campus;
@@ -159,11 +158,6 @@ vec3 rushes(vec2 uv) {
     float tint=1.-videoMix*(seconds<7.?.46:1.);
     graded=mix(graded,luma*split*1.22,.32*tint);
     graded*=1.-.27*smoothstep(15.,42.,length(p))*tint;
-  }
-  if(crossing>.5 && seconds>50. && seconds<56.7){
-    vec4 caption=texture2D(subtitle,(p+vec2(0.,5.))/vec2(32.,16.)+.5);
-    float opacity=smoothstep(50.,51.9,seconds)*(1.-smoothstep(55.,56.7,seconds));
-    graded=mix(graded,caption.rgb,caption.a*opacity);
   }
   if(sketch < .8) {
     vec2 frame=clamp((p-printWindow.xy)/printWindow.zw+.5,0.,1.);

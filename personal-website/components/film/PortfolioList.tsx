@@ -10,7 +10,6 @@ export function PortfolioList({ scenes }: { scenes: Scene[] }) {
       <main className={styles.list} id="home">
         <div>
           <h1>Tyler Xiao</h1>
-          <p>{scenes[0].copy}</p>
           <nav aria-label="Sections">
             {scenes.slice(1).map((s) => (
               <a key={s.id} href={'#' + s.id}>
@@ -26,8 +25,10 @@ export function PortfolioList({ scenes }: { scenes: Scene[] }) {
           </nav>
           {scenes.slice(1).map((s) => (
             <section id={s.id} key={s.id}>
-              <h2>{s.id === 'contact' ? 'Contact' : s.chapter}</h2>
-              {s.copy && <p>{s.copy}</p>}
+              <h2>
+                {s.id === 'contact' ? 'Contact' : s.bio ? s.title : s.chapter}
+              </h2>
+              {s.bio && <p>{s.bio}</p>}
               {s.links.map((item) => (
                 <a key={item.href} href={item.href}>
                   <strong>{item.title}</strong>

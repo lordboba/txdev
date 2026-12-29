@@ -1,4 +1,4 @@
-// Short edit of Tyler's original In Motion recording. Leave the complete
+// Short edit of Tyler's original recording. Leave the complete
 // source track intact for the longer cut. No network or external audio.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
