@@ -279,6 +279,18 @@ async function mobileFailure(page, variant) {
         get: () => 0,
         set() {},
       });
+      // iOS WebKit can report the last tap as a mouse move each time
+      // playback advances scrollY. Reproduce that even in Chromium.
+      let point;
+      window.addEventListener('pointerdown', ({ clientX, clientY }) => {
+        point = { clientX, clientY, pointerType: 'mouse', bubbles: true };
+      });
+      window.addEventListener('scroll', () => {
+        if (point)
+          document
+            .querySelector('[data-playing]')
+            ?.dispatchEvent(new PointerEvent('pointermove', point));
+      });
     } else {
       HTMLAudioElement.prototype.play = () => new Promise(() => {});
     }
@@ -382,9 +394,15 @@ async function verifyCampus(page) {
 
 async function transport(page, requests) {
   const clickControl = async (name) => {
-    // Moving the mouse restores controls after an idle interval.
-    await page.mouse.move(400, 300);
-    await button(page, name).click();
+    // Locate the control first. Waiting for two layout frames after waking
+    // the bar can outlast the entire idle timer on a software renderer.
+    // A real pointer still has to hit the button for the assertions below.
+    const rect = await button(page, name).boundingBox();
+    assert.ok(rect);
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    await page.mouse.move(x - 8, y);
+    await page.mouse.click(x, y);
   };
   await page.addInitScript(() => {
     // Catch a decoder race even when an invalid frame is replaced before
@@ -396,6 +414,7 @@ async function transport(page, requests) {
       const source = args.at(-1);
       if (source instanceof HTMLVideoElement) {
         window.videoUploads++;
+        window.uploadedVideoTime = source.currentTime;
         if (
           source.seeking ||
           source.readyState < source.HAVE_CURRENT_DATA ||
@@ -466,13 +485,18 @@ async function transport(page, requests) {
   );
   const posts = cue('posts');
   await seek(page, posts);
+  // The media clock jumps before decode. Wait for the frame at that
+  // position to reach WebGL and the compositor before measuring idle.
   await page.waitForFunction(
-    () => Math.abs(window.flyover.currentTime - 3.7) < 0.1,
+    () =>
+      Math.abs(window.flyover.currentTime - 3.7) < 0.1 &&
+      Math.abs(window.uploadedVideoTime - 3.7) < 0.1,
   );
   await settle(page);
-  await still(page);
   await verifyCampus(page);
   assert.ok(await page.evaluate(() => window.videoUploads > 0));
+  await settle(page);
+  await still(page);
   for (const offset of [0.85, -0.2, 0.56, -0.4]) {
     await seek(page, posts + offset);
     await page.evaluate(() => new Promise(requestAnimationFrame));

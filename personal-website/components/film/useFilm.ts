@@ -72,6 +72,17 @@ function mount(
     if (status.playing)
       idle = window.setTimeout(() => root.setAttribute('data-idle', ''), 1650);
   }
+  // WebKit can synthesize mouse moves at the last tap position on every
+  // scrollTo. Only an actual move or a fresh press should wake the controls.
+  let pointerX = NaN;
+  let pointerY = NaN;
+  function onPointer({ type, clientX, clientY }: PointerEvent) {
+    if (type === 'pointermove' && clientX === pointerX && clientY === pointerY)
+      return;
+    pointerX = clientX;
+    pointerY = clientY;
+    wake();
+  }
   function fallbackStill() {
     const still = useStills && openingStill(montageTime(time, duration));
     return still && !unavailableStills.has(still.src) ? still : null;
@@ -352,7 +363,7 @@ function mount(
 
   measure();
   onHash();
-  root.addEventListener('pointermove', wake, options);
+  root.addEventListener('pointermove', onPointer, options);
   root.addEventListener(
     'click',
     (e) => {
@@ -365,7 +376,7 @@ function mount(
     },
     { signal },
   );
-  root.addEventListener('pointerdown', wake, options);
+  root.addEventListener('pointerdown', onPointer, options);
   window.addEventListener('keydown', wake, options);
   window.addEventListener('scroll', scroll, options);
   window.addEventListener('resize', measure, options);
