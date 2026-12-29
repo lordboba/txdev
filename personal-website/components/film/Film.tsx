@@ -3,12 +3,13 @@
 import { short, type Duration } from '@/content/cuts';
 import { cueIndex } from './cueIndex.ts';
 import Image from 'next/image';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { Credit, Scene } from '@/content/film';
 import '@fontsource/inter-tight/latin-700.css';
 import '@fontsource/inter-tight/latin-500.css';
 import { Title } from './Title';
-import { pad, stamp, useFilm } from './useFilm';
+import { stamp, useFilm } from './useFilm';
+import { CloseButton, FilmMenu, type MenuTab } from './FilmMenu';
 import styles from './Film.module.css';
 
 function Arrow({ angle = 0 }: { angle?: number }) {
@@ -206,7 +207,7 @@ export function Film({
   } = useFilm(scenes, duration);
   const scene = scenes[active];
   const dialog = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<Scene | null>(null);
+  const [panel, setPanel] = useState<Scene | MenuTab | null>(null);
   const [full, setFull] = useState(false);
   const observeFullscreen = useCallback((button: HTMLButtonElement | null) => {
     if (!button) return;
@@ -219,17 +220,31 @@ export function Film({
   const finale = scene.id === 'contact';
   const playLabel = playing ? 'Pause' : 'Play';
 
-  function open(section?: Scene) {
+  function open(section: Scene | MenuTab = 'Chapters') {
     pause();
-    setPanel(section ?? null);
+    setPanel(section);
+  }
+
+  function close() {
+    dialog.current?.close();
+  }
+
+  // Mount only the requested view. Hidden chapter thumbnails must not
+  // compete with the poster or the first tap on Play.
+  useLayoutEffect(() => {
+    if (!panel) return;
     const modal = dialog.current!;
     modal.showModal();
     modal.scrollTop = 0;
-    modal.querySelector('button')?.focus({ preventScroll: true });
-  }
+    modal
+      .querySelector<HTMLButtonElement>(
+        'button[aria-selected="true"], button[aria-label="Close"]',
+      )
+      ?.focus({ preventScroll: true });
+  }, [panel]);
 
   function go(index: number) {
-    dialog.current?.close();
+    close();
     jump(index);
   }
 
@@ -288,12 +303,8 @@ export function Film({
             >
               Writing
             </button>
-            <button
-              className={styles.contact}
-              aria-haspopup="dialog"
-              onClick={() => open(scenes[7])}
-            >
-              Contact <Arrow angle={-45} />
+            <button aria-haspopup="dialog" onClick={() => open('Links')}>
+              Links
             </button>
             <button
               className={styles.index}
@@ -482,83 +493,48 @@ export function Film({
         <dialog
           ref={dialog}
           className={styles.panel}
-          aria-labelledby="panel-title"
+          aria-labelledby={
+            typeof panel === 'object' && panel ? 'panel-title' : undefined
+          }
+          aria-label={typeof panel === 'string' ? 'Portfolio' : undefined}
+          onClose={(event) => {
+            if (!event.currentTarget.open) setPanel(null);
+          }}
           onClick={(event) => {
-            if (event.target === event.currentTarget) dialog.current?.close();
+            if (event.target === event.currentTarget) close();
           }}
         >
           <div>
-            <div className={styles.panelHeader}>
-              <h2 id="panel-title">
-                {panel
-                  ? panel.id === 'contact'
-                    ? 'Get in touch'
-                    : panel.chapter
-                  : 'Chapters'}
-              </h2>
-              <button
-                aria-label="Close"
-                onClick={() => dialog.current?.close()}
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M4 4l16 16m0-16L4 20"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                </svg>
-              </button>
-            </div>
-            {panel ? (
-              <div>
-                {panel.id === 'work' && <FeaturedGames links={panel.links} />}
-                {panel.links.slice(panel.id === 'work' ? 2 : 0).map((link) => (
-                  <CreditRow key={link.href} link={link} />
-                ))}
-              </div>
+            {typeof panel === 'string' ? (
+              <FilmMenu
+                initial={panel}
+                scenes={scenes}
+                active={active}
+                duration={duration}
+                go={go}
+                close={close}
+              />
             ) : (
-              <>
-                <nav className={styles.chapters} aria-label="Film chapters">
-                  {scenes.map((item, index) => (
-                    <button
-                      onClick={() => go(index)}
-                      key={item.id}
-                      aria-current={index === active ? 'step' : undefined}
-                    >
-                      <span>{pad(index + 1)}</span>
-                      {item.chapter}
-                      <small>{stamp(item.cue)}</small>
-                      <Arrow />
-                    </button>
-                  ))}
-                </nav>
-                <div className={styles.routes}>
-                  <a href={duration === short ? '/extended' : '/'}>
-                    {duration === short
-                      ? 'Extended cut · 1:12'
-                      : 'Short cut · 0:36'}{' '}
-                    <Arrow />
-                  </a>
-                  <a href="/bench">
-                    Studio Bench <Arrow angle={-45} />
-                  </a>
-                  <a href="/bench#history">
-                    History <Arrow angle={-45} />
-                  </a>
-                  <a href="/resume/resume.pdf" target="_blank" rel="noreferrer">
-                    Résumé <Arrow angle={-45} />
-                  </a>
-                </div>
-                <p className={styles.keys}>
-                  Space to play or pause &nbsp; · &nbsp; ← → to change chapters
-                </p>
-              </>
+              panel && (
+                <>
+                  <div className={styles.panelHeader}>
+                    <h2 id="panel-title">
+                      {panel.id === 'contact' ? 'Get in touch' : panel.chapter}
+                    </h2>
+                    <CloseButton close={close} />
+                  </div>
+                  <div>
+                    {panel.id === 'work' && (
+                      <FeaturedGames links={panel.links} />
+                    )}
+                    {panel.links
+                      .slice(panel.id === 'work' ? 2 : 0)
+                      .map((link) => (
+                        <CreditRow key={link.href} link={link} />
+                      ))}
+                  </div>
+                </>
+              )
             )}
           </div>
         </dialog>

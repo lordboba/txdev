@@ -6,6 +6,39 @@ import test from 'node:test';
 import { getAllPostMeta, getPostBySlug } from '../lib/blog.ts';
 import { composeFilm, validateFilm, runtime } from './film.ts';
 import { projects } from './projectData.ts';
+import { versions, pageSize } from './siteVersions.ts';
+
+test('public copy and the selected version archive stay consistent', () => {
+  const scenes = composeFilm([]);
+  for (const scene of scenes) {
+    for (const text of [scene.title, scene.chapter, scene.action ?? ''])
+      assert.doesNotMatch(
+        text,
+        /^(?:\d|In Motion|Play film|Origins|On the job|Field notes)/i,
+      );
+  }
+  assert.equal(scenes[1].title, 'I grew up in San Diego.');
+  assert.ok(
+    scenes[1].bio?.endsWith(
+      'My first app was Grow & Give, a productivity app!',
+    ),
+  );
+  assert.equal(scenes[3].title, 'Internship Experience');
+  assert.equal(scenes[5].title, 'Writing');
+  assert.equal(scenes[6].title, 'UCLA Simulator');
+  assert.ok(pageSize > 0 && pageSize < versions.length);
+  const dates = versions.map((item) => item.date);
+  assert.deepEqual(dates, [...dates].sort());
+  assert.equal(
+    new Set(versions.map((item) => item.name)).size,
+    versions.length,
+  );
+  for (const { date, href, preview } of versions) {
+    assert.equal(new Date(date).toISOString().slice(0, 10), date);
+    assert.ok(existsSync('public' + preview), preview);
+    if (href) assert.ok(existsSync('app' + href + '/page.tsx'), href);
+  }
+});
 
 test('the film resolves real media, every project and only published writing', async () => {
   const posts = await getAllPostMeta();

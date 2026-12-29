@@ -3,6 +3,8 @@
 import Image from 'next/image';
 import { useCallback, useRef, useState } from 'react';
 import { collections, photos } from '@/content/photos';
+import '@fontsource/inter-tight/latin-500.css';
+import '@fontsource/inter-tight/latin-700.css';
 import { sketch, type Status } from './sketch';
 import styles from './Gallery.module.css';
 
@@ -14,7 +16,6 @@ const roll = collections.flatMap((group) =>
     id: photo.src.split('/').pop()!.split('.')[0],
   })),
 );
-const pad = (n: number) => String(n).padStart(2, '0');
 
 function Arrow({ back = false }: { back?: boolean }) {
   return (
@@ -280,12 +281,10 @@ export function Gallery({ onExit }: { onExit?: () => void }) {
 
       <section className={styles.caption} aria-label="Selected photo">
         <div aria-live="polite" aria-atomic="true">
-          <p className={styles.number}>
-            <b>{pad(index + 1)}</b>
-            <i />
-            {pad(group.photos.length)}
-          </p>
           <h1 data-long={photo.title.length > 18}>{photo.title}</h1>
+          <span className="sr-only">
+            Photo {index + 1} of {group.photos.length}
+          </span>
           {group.note && <p className={styles.note}>{group.note}</p>}
         </div>
         <div className={styles.tools} hidden={mode === 'unavailable'}>

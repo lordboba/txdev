@@ -7,6 +7,8 @@ import { devices, webkit } from 'playwright';
 import { extended, scorePath } from '../content/cuts.ts';
 import { composeFilm, runtime } from '../content/film.ts';
 import { openingStill, takes } from '../content/photos.ts';
+import { versions, pageSize } from '../content/siteVersions.ts';
+import { contactLinks } from '../lib/siteData.ts';
 import { getAllPostMeta } from '../lib/blog.ts';
 import {
   engage,
@@ -541,6 +543,11 @@ async function transport(page, requests) {
 
 async function navigation(page) {
   await open(page);
+  assert.equal(
+    await page.locator('header h1 img').getAttribute('src'),
+    '/favicon.png',
+  );
+  assert.equal(await page.locator('dialog img').count(), 0);
   assert.match(
     await page
       .getByRole('link', { name: 'Journey', exact: true })
@@ -558,6 +565,40 @@ async function navigation(page) {
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   await audit(page);
+  const selected = dialog.getByRole('tab', { selected: true });
+  assert.equal(await selected.innerText(), 'Chapters');
+  assert.equal(await dialog.locator('nav img').count(), scenes.length);
+  assert.equal(await dialog.locator('nav [aria-current]').count(), 1);
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await selected.innerText(), 'Versions');
+  const next = button(dialog, 'Next versions');
+  const previous = button(dialog, 'Previous versions');
+  assert.ok(await previous.isDisabled());
+  for (let offset = 0; offset < versions.length; offset += pageSize) {
+    if (offset) await next.click();
+    const choices = dialog.getByRole('list').getByRole('link');
+    assert.deepEqual(
+      await choices.evaluateAll((els) =>
+        els.map((el) => el.getAttribute('href')),
+      ),
+      versions
+        .slice(offset, offset + pageSize)
+        .map((item) => item.href ?? item.preview),
+    );
+    await audit(page);
+  }
+  assert.ok(await next.isDisabled());
+  await previous.click();
+  assert.ok(await next.isEnabled());
+  await selected.focus();
+  await page.keyboard.press('End');
+  assert.equal(await selected.innerText(), 'Links');
+  for (const { href } of contactLinks)
+    assert.equal(await dialog.locator('a[href="' + href + '"]').count(), 1);
+  assert.equal(await dialog.locator('a[href*="/status/"]').count(), 3);
+  await audit(page);
+  await page.keyboard.press('Home');
+  assert.equal(await selected.innerText(), 'Chapters');
   for (const [i, scene] of scenes.entries()) {
     if (i) await button(page, 'Chapters').click();
     const menu = dialog.getByRole('navigation');
@@ -614,6 +655,14 @@ async function navigation(page) {
     assert.equal(await position(page), scene.cue);
   }
   await button(page, 'View projects').click();
+  await chapter(page, 'work');
+  await button(page, 'Links').click();
+  assert.equal(await selected.innerText(), 'Links');
+  await button(dialog, 'Close').click();
+  await button(page, 'Tyler Xiao · Back to the beginning').click();
+  await chapter(page, 'home');
+  assert.equal(await position(page), 0);
+  await seek(page, cue('work'));
   await chapter(page, 'work');
   await page.keyboard.press('ArrowRight');
   await chapter(page, 'experience');

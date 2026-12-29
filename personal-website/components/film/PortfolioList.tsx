@@ -1,4 +1,5 @@
 import type { Scene } from '@/content/film';
+import { versions } from '@/content/siteVersions';
 import styles from './Film.module.css';
 
 /** The same public links survive blocked scripts and still work without
@@ -19,6 +20,7 @@ export function PortfolioList({ scenes }: { scenes: Scene[] }) {
             <a href="/photos">Journey</a>
             <a href="/extended">Extended cut</a>
             <a href="/bench">Studio Bench</a>
+            <a href="#versions">Versions</a>
             <a id="history" href="/bench#history">
               History
             </a>
@@ -37,6 +39,20 @@ export function PortfolioList({ scenes }: { scenes: Scene[] }) {
               ))}
             </section>
           ))}
+          <section id="versions">
+            <h2>Versions</h2>
+            {versions.map((version) => (
+              <a key={version.name} href={version.href ?? version.preview}>
+                <strong>{version.name}</strong>
+                <time dateTime={version.date}>{version.date}</time>
+                {!version.href
+                  ? ' · Snapshot'
+                  : version.study
+                    ? ' · Study'
+                    : ''}
+              </a>
+            ))}
+          </section>
         </div>
       </main>
     </noscript>

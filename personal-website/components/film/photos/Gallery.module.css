@@ -66,16 +66,17 @@
   justify-content: space-between;
 }
 .gallery header > :is(a, button) {
-  font-size: clamp(15px, 1.3vw, 23px);
-  letter-spacing: 0.18em;
-  font-weight: 600;
-  text-transform: uppercase;
+  font:
+    700 clamp(16px, 1.3vw, 23px) / 1 'Inter Tight',
+    sans-serif;
+  letter-spacing: -0.015em;
 }
 .gallery header nav {
   display: flex;
   gap: clamp(22px, 2.8vw, 58px);
-  font-size: clamp(14px, 1.07vw, 18px);
-  font-weight: 500;
+  font:
+    500 clamp(14px, 1.1vw, 18px) / 1.2 'Inter Tight',
+    sans-serif;
 }
 .gallery nav button {
   position: relative;
@@ -164,31 +165,17 @@
   width: 30%;
   transform: translateY(-50%);
 }
-.number {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font: 500 clamp(12px, 0.95vw, 16px) var(--mono);
-  letter-spacing: 0.1em;
-}
-.number b {
-  color: var(--red);
-  font-weight: 500;
-}
-.number i {
-  width: 44px;
-  height: 1px;
-  background-color: var(--red);
-}
 .caption h1 {
-  font: 500 clamp(46px, 7vw, 148px) / 0.94 var(--font-display-stack);
-  letter-spacing: -0.05em;
-  margin: clamp(12px, 2.4vh, 28px) 0 0 -0.04em;
+  font:
+    700 min(5.55vw, 11vh, 116px) / 1.04 'Inter Tight',
+    sans-serif;
+  letter-spacing: -0.044em;
+  margin: 0 0 0 -0.035em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 .caption h1[data-long='true'] {
-  font-size: min(5.35vw, 11vh);
+  font-size: min(4.75vw, 9.5vh, 104px);
 }
 .note {
   margin: 15px 0 0;
@@ -388,11 +375,8 @@
     top: 5px;
   }
   .caption h1 {
-    font-size: min(6.9vw, 12dvh);
+    font-size: min(5.55vw, 11dvh);
     margin-top: 10px;
-  }
-  .number {
-    font-size: 11px;
   }
   .note {
     font-size: 12px;
@@ -475,9 +459,6 @@
     width: auto;
     margin: 0 var(--inset);
   }
-  .number {
-    font-size: 11px;
-  }
   .caption h1 {
     font-size: clamp(37px, 11vw, 75px);
     margin-top: 9px;
@@ -552,7 +533,9 @@
 }
 .album h1,
 .album h2 {
-  font: 500 clamp(40px, 6vw, 100px) / 1.1 var(--font-display-stack);
+  font:
+    700 clamp(40px, 6vw, 100px) / 1.1 'Inter Tight',
+    sans-serif;
   margin: 32px 0 16px;
 }
 .album h2 {
