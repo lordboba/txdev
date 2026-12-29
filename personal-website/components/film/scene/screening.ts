@@ -2,7 +2,7 @@ import { TextureLoader, VideoFrameTexture, type WebGLRenderer } from 'three';
 import { unit } from './camera.ts';
 
 // Only the silent flyover is bound to the screen. The score has its own
-// user-operated transport. Don't fetch a movie to show a poster.
+// explicit, user-operated transport. Don't fetch a movie to show a poster.
 export function screening(
   clip: HTMLVideoElement,
   src: string,
@@ -54,8 +54,11 @@ export function screening(
     frames.dispose();
   });
   return (seconds: number, playing: boolean) => {
-    exposed = seconds >= 22.85 && seconds < 27.55 && !document.hidden;
-    target = unit((seconds - 22.85) / 7.8);
+    const intro = seconds < 6.5;
+    exposed =
+      ((intro && seconds > 0.03) || (seconds >= 47.5 && seconds < 60)) &&
+      !document.hidden;
+    target = unit(intro ? seconds / 7.8 : (seconds - 49.3) / 7.8);
     running = exposed && playing && target > 0 && target < 1;
     if (exposed && !clip.hasAttribute('src')) {
       clip.preload = 'auto';

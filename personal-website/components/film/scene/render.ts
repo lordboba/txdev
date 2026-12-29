@@ -1,38 +1,45 @@
-import { montage } from './montage';
+import { dollyTime, montageTime, type Duration } from '@/content/cuts';
+import { cueIndex } from '../cueIndex.ts';
 import {
   BackSide,
-  Group,
   Mesh,
+  Vector3,
   PerspectiveCamera,
   PlaneGeometry,
   Scene as Stage,
   ShaderMaterial,
-  Vector3,
   WebGLRenderer,
   type Texture,
 } from 'three';
 import type { Scene } from '@/content/film';
 import { backdrop, fragment, mill, screenVertex, vertex } from './alloy';
-import {
-  dollyTime,
-  ease,
-  floorLevel,
-  letterPosition,
-  positionCamera,
-} from './camera';
-import { develop, stock, type Plated } from './emulsion';
-import { castLetter, glyphs, letters } from './letters';
+import { ease, floorLevel, letterPosition, positionCamera } from './camera';
+import { develop, dispatch, stock, type Plated } from './emulsion';
+import { castLetter, glyphs, letters, type Glyph } from './letters';
+import { montage } from './montage';
 import { lights } from './light';
+import { revealSeconds } from './pencil';
 import { screening } from './screening';
 
 // The first scene for each inlaid letter supplies its exposures. The
 // returning flight and the final pullback revisit the original X.
 const focus: Plated[] = ['X', 'R', 'E', 'L', 'Y', 'T', 'X', 'X'];
 
+// Timed against the same dolly as the title. Coordinates on the print are
+// [x, y, width, height], with y measured upward from the centre of the cap.
+type Drawing = [start: number, window: [number, number, number, number]];
+const drawings: Partial<Record<Glyph, Drawing>> = {
+  X: [-1.28, [0, 0, 60, 64]],
+  R: [8.35, [-23, 2, 31, 58]],
+  L: [25.02, [-1, -37, 57, 24]],
+  Y: [33.28, [0, -2, 32, 62]],
+};
+
 export function createRenderer(
   canvas: HTMLCanvasElement,
   clip: HTMLVideoElement,
   scenes: Scene[],
+  duration: Duration,
   onReady: (live: boolean) => void,
 ) {
   const gl = canvas.getContext('webgl2', {
@@ -41,6 +48,10 @@ export function createRenderer(
     powerPreference: 'low-power',
   });
   if (!gl) return;
+  // Re-entering motion on the same canvas retains the last upload flags.
+  // Three allocates empty 3D textures at startup, which require both clear.
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   const renderer = new WebGLRenderer({
     canvas,
     context: gl,
@@ -48,16 +59,20 @@ export function createRenderer(
     alpha: false,
   });
   const stage = new Stage();
-  const set = new Group();
-  stage.add(set);
   const camera = new PerspectiveCamera(36, 1, 1, 5000);
   const events = new AbortController();
   const signal = events.signal;
   const compact = matchMedia('(max-width: 700px)').matches;
   const field = mill();
-  const reel = montage(stage, field, schedule);
-  let centered = 0;
+  const reel = montage(field, schedule);
+  const capture = canvas.dataset.capture;
+  let centered = Number(capture === 'trailer');
+  const footlight = new Vector3();
+  let warmed = false;
   const shared = {
+    horizon: { value: 0 },
+    lacquer: { value: 0 },
+    ground: { value: 0 },
     seconds: { value: 0 },
     axis: { value: 0 },
     reveal: { value: 0 },
@@ -65,12 +80,9 @@ export function createRenderer(
     field: { value: field },
     aspect: { value: 1 },
     videoMix: { value: 0 },
-    lacquer: { value: 0 },
-    ground: { value: 0 },
-    horizon: { value: 0 },
+    subtitle: { value: null as Texture | null },
     campus: { value: null as Texture | null },
   };
-  const footlight = new Vector3();
   const sky = new Mesh(
     new PlaneGeometry(2, 2),
     new ShaderMaterial({
@@ -82,15 +94,18 @@ export function createRenderer(
   );
   sky.frustumCulled = false;
   sky.renderOrder = 1;
-  set.add(sky);
+  stage.add(sky);
   const cast = glyphs.map((glyph) => {
+    const drawing = drawings[glyph];
     const uniforms = {
       ...shared,
       mirror: { value: 0 },
       crossing: { value: Number(glyph === 'X') },
       plate: { value: null as Texture | null },
       plateSize: { value: glyph in stock ? stock[glyph as Plated] : 1 },
-      exposure: { value: glyph === 'X' ? 1.15 : 0.96 },
+      exposure: { value: glyph === 'X' ? 1.035 : 0.96 },
+      printWindow: { value: drawing?.[1] ?? [0, 0, 1, 1] },
+      sketch: { value: 1 },
       film: { value: 0 },
     };
     const mesh = new Mesh(
@@ -116,10 +131,10 @@ export function createRenderer(
     reflection.frustumCulled = false;
     reflection.renderOrder = -1;
     reflection.visible = false;
-    set.add(mesh, reflection);
-    return { glyph, mesh, reflection, uniforms };
+    stage.add(mesh, reflection);
+    return { glyph, mesh, reflection, uniforms, drawing };
   });
-  const lighting = lights(set, (glyph) => cast[glyphs.indexOf(glyph)].mesh);
+  const lighting = lights(stage, (glyph) => cast[glyphs.indexOf(glyph)].mesh);
   const requested = new Set<Plated>();
   const failed = new Set<Plated>();
   const campus = scenes[6];
@@ -140,7 +155,6 @@ export function createRenderer(
   let frameCount = 0;
   let elapsed = 0;
   let settle = 0;
-  let warmed = false;
   let time = 0,
     playing = false;
   let frame = 0;
@@ -196,6 +210,7 @@ export function createRenderer(
   // Measure delivered frames, not user-agent strings. For a saturated
   // device only the moving picture softens. Hold frames use the full budget.
   function budget(dt: number, orbiting: boolean) {
+    if (capture) return;
     const moving = playing || lastTime !== time || orbiting;
     lastTime = time;
     if (!moving) return;
@@ -245,16 +260,15 @@ export function createRenderer(
     lastDraw = now;
     const orbiting = Math.abs(aimX - px) + Math.abs(aimY - py) > 0.002;
     budget(dt, orbiting);
-    const i = Math.max(
-      0,
-      scenes.findLastIndex((s) => s.start <= time),
-    );
-    const shot = dollyTime(time);
+    const i = cueIndex(scenes, (s) => s.start <= time);
+    const shot = dollyTime(time, duration);
+    const opening = montageTime(time, duration);
+    reel.update(opening, width / height);
     if (shot < 61) {
       requestPlate(focus[i]);
       if (i > 0) requestPlate(focus[i - 1]);
       // Leave the first second of playback to the video and optional score.
-      if (i < scenes.length - 1 && time > 1.25) requestPlate(focus[i + 1]);
+      if (i < scenes.length - 1 && shot > 1.25) requestPlate(focus[i + 1]);
       if (shot >= 45 && shot <= 52) for (const key of focus) requestPlate(key);
     }
     if (shot < 61 && failed.has(focus[i])) {
@@ -266,21 +280,12 @@ export function createRenderer(
     py += (aimY - py) * damping;
     if (orbiting) schedule();
 
-    const target = Number(playing);
+    const target = Number(playing || capture === 'trailer');
+    const centerMotion = Math.abs(target - centered) > 0.002;
     centered +=
       (target - centered) *
-      (1 - Math.exp(-Math.max(0, Math.min(dt, 100)) / 88));
-    if (Math.abs(target - centered) > 0.002) schedule();
-    else centered = target;
-    // During a fully opaque photograph, skip the entire 3D pass. The clip
-    // must still pause on a reverse seek. Keep the set for blends or a miss.
-    shared.campus.value = screen(time, playing);
-    const covered = reel.update(time, width / height);
-    set.visible = !covered || !canvas.dataset.ready;
-    if (!set.visible) {
-      renderer.render(stage, camera);
-      return;
-    }
+      (centerMotion ? 1 - Math.exp(-Math.max(0, Math.min(dt, 100)) / 88) : 1);
+    if (centerMotion) schedule();
     const { wrap, axis } = positionCamera(
       camera,
       width,
@@ -297,10 +302,11 @@ export function createRenderer(
     }
     const lacquer = ease(61.4, 63.8, shot);
     const ground = floorLevel(wrap);
-    for (const { glyph, mesh, reflection } of cast) {
+    for (const { glyph, mesh, reflection, uniforms, drawing } of cast) {
       mesh.position.set(...letterPosition(glyph, wrap));
       reflection.position.copy(mesh.position);
       reflection.visible = lacquer > 0;
+      if (drawing) uniforms.sketch.value = (shot - drawing[0]) / revealSeconds;
     }
     footlight.set(axis * (1 - wrap), ground, 0).project(camera);
     shared.lacquer.value = lacquer;
@@ -311,12 +317,36 @@ export function createRenderer(
     shared.reveal.value = ease(57.7, 61.7, shot);
     shared.videoMix.value = ease(46, 50, shot);
     shared.sweep.value = (shot - 62.7) * 270 - 118;
+    shared.campus.value = screen(shot < 7 ? 0 : shot, playing);
+
+    if (shot > 49 && shot < 58) shared.subtitle.value ??= dispatch(campus);
     lighting.update(shot, width / height, canvas.height);
-    renderer.render(stage, camera);
+    if (reel.opacity < 1) renderer.render(stage, camera);
+    if (reel.opacity > 0) {
+      renderer.autoClear = reel.opacity === 1;
+      renderer.render(reel.stage, camera);
+      renderer.autoClear = true;
+    }
+    if (capture) {
+      const settled = [...requested].every(
+        (key) =>
+          failed.has(key) || cast[glyphs.indexOf(key)].uniforms.plate.value,
+      );
+      const decoding =
+        shot >= 47.5 &&
+        shot < 60 &&
+        !clip.error &&
+        (clip.seeking || clip.readyState < clip.HAVE_CURRENT_DATA);
+      if (settled && reel.complete && !decoding)
+        canvas.dataset.frame = time.toFixed(2);
+      else delete canvas.dataset.frame;
+    }
     if (
       !signal.aborted &&
       !canvas.dataset.ready &&
-      (shot >= 62 || cast[glyphs.indexOf(focus[i])].uniforms.film.value)
+      (reel.opacity === 1 ||
+        shot >= 62 ||
+        cast[glyphs.indexOf(focus[i])].uniforms.film.value)
     ) {
       canvas.dataset.ready = 'true';
       onReady(true);
@@ -339,7 +369,7 @@ export function createRenderer(
     }
     reel.dispose();
     lighting.dispose();
-
+    shared.subtitle.value?.dispose();
     field.dispose();
     sky.geometry.dispose();
     sky.material.dispose();
@@ -352,6 +382,8 @@ export function createRenderer(
     'pointermove',
     (event) => {
       if (
+        capture ||
+        playing ||
         event.pointerType !== 'mouse' ||
         !width ||
         !height ||
@@ -384,14 +416,17 @@ export function createRenderer(
   return {
     update(seconds: number, running: boolean, now?: number) {
       if (signal.aborted) return;
-      if (!playing && running) lastDraw = performance.now();
+      if (!playing && running) {
+        lastDraw = performance.now();
+        aimX = aimY = 0;
+      }
       if (playing && !running) {
         lastTime = seconds;
         setScale(stillScale);
       }
       time = seconds;
       playing = running;
-      if (document.hidden) screen(time, false);
+      if (document.hidden) screen(dollyTime(time, duration), false);
       else if (now !== undefined) {
         // Playback and scroll damping already run in a frame callback.
         // Render with that timestamp instead of falling a frame behind.

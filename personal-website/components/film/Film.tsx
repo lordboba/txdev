@@ -1,10 +1,12 @@
 'use client';
 
-import '@fontsource/inter-tight/latin-700.css';
-import { Monogram } from './Monogram';
+import { short, type Duration } from '@/content/cuts';
+import { cueIndex } from './cueIndex.ts';
 import Image from 'next/image';
 import { useCallback, useRef, useState } from 'react';
 import type { Credit, Scene } from '@/content/film';
+import '@fontsource/inter-tight/latin-700.css';
+import { Monogram } from './Monogram';
 import { Title } from './Title';
 import { pad, stamp, useFilm } from './useFilm';
 import styles from './Film.module.css';
@@ -174,7 +176,7 @@ function Timeline({
           style={{ left: (hover / duration) * 100 + '%' }}
         >
           {stamp(hover)} &nbsp;{' '}
-          {scenes.findLast((s) => s.start <= hover)?.chapter}
+          {scenes[cueIndex(scenes, (s) => s.start <= hover)].chapter}
         </span>
       )}
     </div>
@@ -186,7 +188,7 @@ export function Film({
   duration,
 }: {
   scenes: Scene[];
-  duration: number;
+  duration: Duration;
 }) {
   const {
     stage,
@@ -195,6 +197,7 @@ export function Film({
     sound,
     unavailable,
     live,
+    still,
     jump,
     seek,
     play,
@@ -234,12 +237,13 @@ export function Film({
     <main
       className={styles.track}
       data-film=""
+      data-live={live || undefined}
       data-playing={playing || undefined}
       ref={stage}
       aria-label="Tyler Xiao’s portfolio film"
     >
       <div className={styles.screen} data-chapter={scene.id}>
-        <Title chapter={scene.id} live={live} />
+        <Title chapter={scene.id} live={live} still={still} />
         <div data-shade="" className={styles.shade} aria-hidden="true" />
         <audio preload="none" />
 
@@ -253,11 +257,16 @@ export function Film({
               aria-label="Tyler Xiao · Back to the beginning"
             >
               <Monogram />
-              <span className={styles.srOnly}>Tyler Xiao</span>
             </button>
           </h1>
           <nav aria-label="Portfolio">
-            <a href="/journey">Journey</a>
+            <a
+              className={styles.journey}
+              href={duration === short ? '/photos' : '/photos?cut=extended'}
+              onClick={pause}
+            >
+              Journey
+            </a>
             <button
               className={styles.quick}
               aria-haspopup="dialog"
@@ -281,8 +290,6 @@ export function Film({
             </button>
             <button
               className={styles.index}
-              aria-label="Chapters"
-              title="Chapters"
               aria-haspopup="dialog"
               onClick={() => open()}
             >
@@ -295,6 +302,7 @@ export function Film({
               >
                 <path d="M1 1h6v6H1zm10 0h6v6h-6zM1 11h6v6H1zm10 0h6v6h-6z" />
               </svg>
+              Chapters
             </button>
           </nav>
         </header>
@@ -307,7 +315,7 @@ export function Film({
           {finale ? (
             <>
               <h2 className={styles.srOnly}>Tyler Xiao</h2>
-
+              <p>Software engineer &nbsp;·&nbsp; UCLA</p>
               <div className={styles.actions}>
                 <button
                   className={styles.action}
@@ -323,19 +331,24 @@ export function Film({
             </>
           ) : (
             <>
-              <h2 key={scene.id}>
+              <p className={styles.kicker}>
+                <span>{pad(active + 1)}</span>
+                <i />
+                {scene.chapter}
+              </p>
+              <h2>
                 {intro ? (
                   <>
-                    Tyler
-                    <br />
-                    Xiao
+                    Tyler <span>Xiao</span>
                   </>
                 ) : (
                   scene.title
                 )}
               </h2>
-              {scene.id === 'work' && !playing && (
+              {scene.id === 'work' ? (
                 <FeaturedGames links={scene.links} />
+              ) : (
+                <p className={styles.copy}>{scene.copy}</p>
               )}
               <div className={styles.actions}>
                 {intro ? (
@@ -350,6 +363,11 @@ export function Film({
                     onClick={() => open(scene)}
                   >
                     {scene.action} <Arrow />
+                  </button>
+                )}
+                {intro && (
+                  <button className={styles.secondary} onClick={() => jump(1)}>
+                    <Arrow angle={90} /> Scroll to explore
                   </button>
                 )}
               </div>
@@ -385,11 +403,30 @@ export function Film({
           <button
             className={styles.sound}
             onClick={toggleSound}
-            aria-pressed={!sound}
-            aria-label={sound ? 'Mute' : 'Unmute'}
-            title={sound ? 'Mute soundtrack' : 'Unmute soundtrack'}
+            aria-pressed={sound}
+            aria-label={sound ? 'Sound on' : 'Sound off'}
+            title={sound ? 'Mute soundtrack' : 'Enable original soundtrack'}
           >
             <svg
+              className={styles.wave}
+              width="24"
+              height="22"
+              viewBox="0 0 24 22"
+              aria-hidden="true"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            >
+              <path
+                d={
+                  sound
+                    ? 'M2 8v6M6 4v14M10 1v20M14 6v10M18 3v16M22 8v6'
+                    : 'M2 10v2M6 8v6M10 5v12M14 9v4M18 7v8M22 10v2'
+                }
+              />
+            </svg>
+            <svg
+              className={styles.speaker}
               width="22"
               height="22"
               viewBox="0 0 24 24"
@@ -409,6 +446,7 @@ export function Film({
                 }
               />
             </svg>
+            <span>Sound {sound ? 'on' : 'off'}</span>
           </button>
           <button
             className={styles.full}
@@ -508,8 +546,11 @@ export function Film({
                   ))}
                 </nav>
                 <div className={styles.routes}>
-                  <a href="/journey">
-                    Journey <Arrow angle={-45} />
+                  <a href={duration === short ? '/extended' : '/'}>
+                    {duration === short
+                      ? 'Extended cut · 1:12'
+                      : 'Short cut · 0:36'}{' '}
+                    <Arrow />
                   </a>
                   <a href="/bench">
                     Studio Bench <Arrow angle={-45} />

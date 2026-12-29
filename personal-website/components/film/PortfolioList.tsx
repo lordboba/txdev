@@ -10,14 +10,15 @@ export function PortfolioList({ scenes }: { scenes: Scene[] }) {
       <main className={styles.list} id="home">
         <div>
           <h1>Tyler Xiao</h1>
-
+          <p>{scenes[0].copy}</p>
           <nav aria-label="Sections">
-            <a href="/journey">Journey</a>
             {scenes.slice(1).map((s) => (
               <a key={s.id} href={'#' + s.id}>
                 {s.id === 'contact' ? 'Contact' : s.chapter}
               </a>
             ))}
+            <a href="/photos">Journey</a>
+            <a href="/extended">Extended cut</a>
             <a href="/bench">Studio Bench</a>
             <a id="history" href="/bench#history">
               History

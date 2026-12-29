@@ -35,41 +35,6 @@ function frame(
   ctx.restore();
 }
 
-// Carry sky, foliage or ground past the end of a photo so it fills the casting.
-// The edge slice is mirrored, which keeps the join continuous. Draw this first
-// and place the photo with frame() at the same position.
-function bleed(
-  ctx: Context,
-  image: Photo,
-  x: number,
-  y: number,
-  width: number,
-  slice: number,
-  reach: number,
-  below = false,
-) {
-  if (!image) return;
-  const { naturalWidth, naturalHeight } = image;
-  const half = (width * naturalHeight) / naturalWidth / 2;
-  const rows = naturalHeight * slice;
-  ctx.save();
-  // Tuck the join slightly under the photo to avoid an antialiased seam.
-  ctx.translate(x, y + (below ? half - 0.15 : 0.15 - half));
-  ctx.scale(1, -1);
-  ctx.drawImage(
-    image,
-    0,
-    below ? naturalHeight - rows : 0,
-    naturalWidth,
-    rows,
-    -width / 2,
-    below ? -reach : 0,
-    width,
-    reach,
-  );
-  ctx.restore();
-}
-
 function wing(
   ctx: Context,
   image: Photo,
@@ -110,7 +75,117 @@ function wing(
   exposure.width = 0;
 }
 
-function paint(ctx: Context, glyph: Plated, photos: Photo[]) {
+function type(
+  ctx: Context,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  style = 'bold',
+  font = 'Arial',
+  color = '#fff5dc',
+) {
+  ctx.fillStyle = color;
+  ctx.font = style + ' ' + size * 100 + 'px ' + font;
+  ctx.save();
+  ctx.scale(0.01, 0.01);
+  ctx.fillText(text, x * 100, y * 100);
+  ctx.restore();
+}
+
+function paragraph(
+  ctx: Context,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  fontSize: number,
+  lineHeight: number,
+) {
+  ctx.save();
+  ctx.scale(0.01, 0.01);
+  ctx.font = fontSize * 100 + 'px Georgia, serif';
+  ctx.fillStyle = '#eee5d7';
+  let line = '';
+  for (const word of text.split(' ')) {
+    if (ctx.measureText(line + ' ' + word).width > width * 100) {
+      ctx.fillText(line, x * 100, y * 100);
+      y += lineHeight;
+      line = '';
+    }
+    line += (line ? ' ' : '') + word;
+  }
+  ctx.fillText(line, x * 100, y * 100);
+  ctx.restore();
+}
+
+// A transparent second plate on the surface of the X. The titles are
+// editorial captions for the linked posts, not screenshots or embeds.
+export function dispatch(posts: Scene) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.translate(512, 256);
+  ctx.scale(32, 32);
+  const gradient = ctx.createLinearGradient(0, -8, 0, 8);
+  gradient.addColorStop(0, '#0000');
+  gradient.addColorStop(0.4, '#07131aae');
+  gradient.addColorStop(0.8, '#07131ae0');
+  gradient.addColorStop(1, '#07131a00');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(-16, -8, 32, 16);
+  const post = posts.links[0];
+  type(
+    ctx,
+    posts.links[posts.links.length - 1].title,
+    -8.6,
+    -1.8,
+    1.17,
+    'bold',
+    'monospace',
+    '#ffc389',
+  );
+  paragraph(ctx, post.title, -8.6, 0.96, 17.4, 1.69, 2.05);
+  return new CanvasTexture(canvas);
+}
+
+// Carry sky, foliage or ground past the end of a photo so it fills the casting.
+// The edge slice is mirrored, which keeps the join continuous. Draw this first
+// and place the photo with frame() at the same position.
+function bleed(
+  ctx: Context,
+  image: Photo,
+  x: number,
+  y: number,
+  width: number,
+  slice: number,
+  reach: number,
+  below = false,
+) {
+  if (!image) return;
+  const { naturalWidth, naturalHeight } = image;
+  const half = (width * naturalHeight) / naturalWidth / 2;
+  const rows = naturalHeight * slice;
+  ctx.save();
+  // Tuck the join slightly under the photo to avoid an antialiased seam.
+  ctx.translate(x, y + (below ? half - 0.15 : 0.15 - half));
+  ctx.scale(1, -1);
+  ctx.drawImage(
+    image,
+    0,
+    below ? naturalHeight - rows : 0,
+    naturalWidth,
+    rows,
+    -width / 2,
+    below ? -reach : 0,
+    width,
+    reach,
+  );
+  ctx.restore();
+}
+
+function paint(ctx: Context, glyph: Plated, scene: Scene, photos: Photo[]) {
   const [a, b, c, d] = photos;
   const bg = ctx.createLinearGradient(-30, -40, 30, 40);
   bg.addColorStop(0, '#5f110c');
@@ -122,7 +197,7 @@ function paint(ctx: Context, glyph: Plated, photos: Photo[]) {
     case 'X': {
       // The crossing is a portrait. Four independent exposures fan out
       // from it, the last projected by the campus sampler in the shader.
-      frame(ctx, a, -3, -9, 110);
+      frame(ctx, a, -2, 0, 107);
       const mask = ctx.createRadialGradient(2, -4, 4, 1, 0, 30);
       mask.addColorStop(0, '#100d1300');
       mask.addColorStop(0.55, '#23090939');
@@ -177,9 +252,43 @@ function paint(ctx: Context, glyph: Plated, photos: Photo[]) {
       frame(ctx, b, 21, -29, 46, 10);
       frame(ctx, a, -12, 11, 60);
       break;
-    case 'T':
-      frame(ctx, a, 0, -43, 83);
+    case 'T': {
+      frame(ctx, a, 0, 13, 40, 90);
+      ctx.fillStyle = '#0e1924';
+      ctx.fillRect(-48, -52, 96, 49);
+      const post = scene.links[0];
+      type(
+        ctx,
+        'TYLER XIAO    /    JOURNAL',
+        -14,
+        -41,
+        1.23,
+        'normal',
+        'monospace',
+        '#ffb579',
+      );
+      type(
+        ctx,
+        post.title,
+        -14.4,
+        -34.7,
+        Math.min(5.35, 110 / post.title.length),
+        'normal',
+        'Georgia, serif',
+      );
+      if (post.note) paragraph(ctx, post.note, -4.85, -24.5, 12.05, 1.19, 1.72);
+      type(
+        ctx,
+        post.meta ?? 'Writing',
+        -14,
+        -31.3,
+        1.12,
+        'normal',
+        'monospace',
+        '#c8d7df',
+      );
       break;
+    }
   }
 }
 
@@ -214,7 +323,7 @@ export async function develop(
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(scale, scale);
   ctx.imageSmoothingQuality = 'high';
-  paint(ctx, glyph, photos);
+  paint(ctx, glyph, scene, photos);
   const texture = new CanvasTexture(canvas);
   texture.anisotropy = 2;
   return texture;

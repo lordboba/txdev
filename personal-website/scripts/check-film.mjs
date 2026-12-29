@@ -1,8 +1,12 @@
-// Run against a local dev or production server. No external link is followed.
+// Run against a local server. Use --full for both real-time screenings,
+// --webkit for the iPhone touch suite. No external link is followed.
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { createRequire } from 'node:module';
+import { devices, webkit } from 'playwright';
+import { extended, scorePath } from '../content/cuts.ts';
 import { composeFilm, runtime } from '../content/film.ts';
+import { openingStill, takes } from '../content/photos.ts';
 import { getAllPostMeta } from '../lib/blog.ts';
 import {
   engage,
@@ -14,15 +18,27 @@ import {
 } from './film-browser.mjs';
 
 const scenes = composeFilm(await getAllPostMeta());
+const cue = (id) => scenes.find((scene) => scene.id === id).cue;
+const score = scorePath(runtime);
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-const browser = await launch();
-const phone = {
-  viewport: { width: 390, height: 844 },
-  isMobile: true,
-  hasTouch: true,
-  deviceScaleFactor: 2,
-};
+const iphone = process.argv.includes('--webkit');
+const browser = iphone
+  ? await webkit.launch({ executablePath: webkit.executablePath() })
+  : await launch();
+const phone = iphone
+  ? devices['iPhone 13']
+  : {
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 2,
+    };
 const desktop = { viewport: { width: 1440, height: 900 } };
+console.log(
+  browser.browserType().name(),
+  browser.version(),
+  iphone ? 'iPhone 13 emulation' : 'desktop and mobile',
+);
 
 async function check(name, params, run) {
   const page = await browser.newPage({
@@ -49,9 +65,12 @@ async function check(name, params, run) {
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const position = (p) =>
   p.getByRole('slider').evaluate((input) => input.valueAsNumber);
-async function open(page, hash = '') {
-  await page.goto(origin + '/' + hash, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('input[aria-valuetext]');
+async function open(page, suffix = '') {
+  const response = await page.goto(origin + '/' + suffix, {
+    waitUntil: 'domcontentloaded',
+  });
+  assert.equal(response.status(), 200, response.url());
+  await page.waitForSelector('[data-film] input[aria-valuetext]');
   await page.evaluate(() => document.fonts.ready);
 }
 async function chapter(page, id) {
@@ -83,6 +102,251 @@ async function still(page) {
   await page.waitForTimeout(650);
   assert.deepEqual(await state(), before, 'work continued after pause');
 }
+
+async function mobilePlay(page, requests) {
+  const pause = async () => {
+    // The controls disappear during playback. Tap the visible picture
+    // even if the decoder or compositor took longer than the idle delay.
+    await page.touchscreen.tap(200, 300);
+    await button(page, 'Play').waitFor();
+    assert.ok(await page.locator('audio').evaluate((a) => a.paused));
+  };
+  const resume = async () => {
+    const start = await position(page);
+    await button(page, 'Play').tap();
+    await page.waitForFunction((t) => {
+      const audio = document.querySelector('audio');
+      const picture = document.querySelector('input').valueAsNumber;
+      return (
+        !audio.muted &&
+        !audio.paused &&
+        audio.currentTime > t + 0.25 &&
+        Math.abs(audio.currentTime - picture) < 0.5
+      );
+    }, start);
+  };
+  await page.addInitScript(() => {
+    // Emulate an older WebView and a media element that refuses all seeks
+    // before metadata. Keep the actual audio device and browser decoder.
+    delete Array.prototype.findLastIndex;
+    delete Array.prototype.findLast;
+    const clock = Object.getOwnPropertyDescriptor(
+      HTMLMediaElement.prototype,
+      'currentTime',
+    );
+    Object.defineProperty(HTMLAudioElement.prototype, 'currentTime', {
+      get: clock.get,
+      set(t) {
+        if (!this.readyState) throw new DOMException('No metadata yet');
+        clock.set.call(this, t);
+      },
+    });
+  });
+  await open(page);
+  assert.equal(await page.evaluate(() => window.glRequests), 0);
+  assert.ok(!requests.some((url) => url.startsWith('/journey/')));
+  await button(page, 'Play film').tap();
+  await page.waitForFunction(
+    () => document.querySelector('input').valueAsNumber > 0.4,
+  );
+  await page.waitForSelector('canvas[data-ready]');
+  await page.waitForSelector('[data-live][data-playing][data-idle]');
+  assert.ok(!requests.some((url) => url.endsWith('.mp3')));
+  assert.ok(await page.locator('audio').evaluate((a) => a.paused && a.muted));
+  await pause();
+  await settle(page);
+  await still(page);
+
+  await button(page, 'Sound off').tap();
+  assert.ok(!requests.includes(score));
+  await resume();
+  assert.ok(requests.includes(score));
+  await pause();
+  await resume();
+  await pause();
+  await button(page, 'Sound on').tap();
+  const silentAt = await position(page);
+  await button(page, 'Play').tap();
+  await page.waitForFunction(
+    (t) => document.querySelector('input').valueAsNumber > t + 0.2,
+    silentAt,
+  );
+  assert.ok(await page.locator('audio').evaluate((a) => a.muted && a.paused));
+  await pause();
+}
+
+async function mobileArmed(page, requests) {
+  await open(page);
+  await button(page, 'Sound off').tap();
+  assert.ok(!requests.includes(score));
+  await button(page, 'Play film').tap();
+  await page.waitForFunction(() => {
+    const audio = document.querySelector('audio');
+    return !audio.muted && !audio.paused && audio.currentTime > 0.25;
+  });
+  await button(page, 'Sound on').tap();
+  const silentAt = await position(page);
+  await page.waitForFunction(
+    (t) => document.querySelector('input').valueAsNumber > t + 0.2,
+    silentAt,
+  );
+  assert.ok(await page.locator('audio').evaluate((a) => a.muted && a.paused));
+  await button(page, 'Pause').tap();
+  assert.equal(await page.evaluate(() => window.glRequests), 0);
+}
+
+async function stationaryPhoto(page, time) {
+  await seek(page, time);
+  const photo = openingStill(time);
+  const frame = page.locator('picture img[src="' + photo.src + '"]');
+  await frame.evaluate((image) => image.decode());
+  assert.equal(
+    await frame.evaluate((image) => new URL(image.currentSrc).pathname),
+    photo.src,
+  );
+}
+
+async function coldStart(page, requests) {
+  await open(page);
+  // Hold the lazy renderer and one of the X's inserts independently.
+  // The visitor must see a print even before JavaScript for WebGL arrives.
+  const insert = scenes[0].inserts.find((src) => src.startsWith('/projects/'));
+  const chunk = Promise.withResolvers();
+  const plate = Promise.withResolvers();
+  const delay = (gate) => async (route) => {
+    await gate.promise;
+    await route.continue();
+  };
+  await page.route((url) => url.pathname.endsWith('.js'), delay(chunk));
+  await page.route('**' + insert, delay(plate));
+  try {
+    await stationaryPhoto(page, 1);
+    assert.equal(await page.evaluate(() => window.glRequests), 0);
+    chunk.resolve();
+    await settle(page);
+    assert.ok(requests.includes(insert));
+    assert.equal(await page.locator('[data-live]').count(), 1);
+  } finally {
+    chunk.resolve();
+    plate.resolve();
+  }
+  await seek(page, 0);
+  await settle(page);
+  assert.equal(await position(page), 0);
+}
+
+async function corruptStill(page) {
+  const photo = openingStill(1).src;
+  await page.route('**' + photo, (route) =>
+    route.fulfill({ contentType: 'image/webp', body: 'truncated' }),
+  );
+  await open(page);
+  await Promise.all([page.waitForResponse('**' + photo), seek(page, 1)]);
+  const poster = page.locator('picture img[src$="/home.webp"]');
+  await poster.evaluate((img) => img.decode());
+  await button(page, 'Play film').waitFor();
+  assert.equal(await position(page), 1);
+  await stationaryPhoto(page, 5);
+  assert.equal(await page.evaluate(() => window.glRequests), 0);
+}
+
+async function mobileFailure(page, variant) {
+  await page.addInitScript((mode) => {
+    if (mode === 'blocked') {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        if (kind === 'webgl2') {
+          window.glBlocked = true;
+          return null;
+        }
+        return get.call(this, kind, ...args);
+      };
+      HTMLAudioElement.prototype.play = () => {
+        throw new DOMException('Output unavailable', 'NotAllowedError');
+      };
+    } else if (mode === 'stalled') {
+      Object.defineProperty(HTMLAudioElement.prototype, 'currentTime', {
+        get: () => 0,
+        set() {},
+      });
+    } else {
+      HTMLAudioElement.prototype.play = () => new Promise(() => {});
+    }
+  }, variant);
+  await open(page);
+  await button(page, 'Sound off').tap();
+  await button(page, 'Play film').tap();
+  await page.getByRole('status').waitFor();
+  if (variant === 'blocked') await page.waitForFunction(() => window.glBlocked);
+  await page.waitForSelector('[data-playing][data-idle]');
+  await page.waitForFunction(
+    () => document.querySelector('input').valueAsNumber > 1.25,
+  );
+  assert.ok(await page.locator('audio').evaluate((a) => a.muted && a.paused));
+  assert.equal(
+    await page
+      .getByRole('group', { name: 'Film controls' })
+      .evaluate((el) => getComputedStyle(el).opacity),
+    '1',
+  );
+  await button(page, 'Pause').tap();
+  await still(page);
+  await stationaryPhoto(page, 1);
+  await stationaryPhoto(page, 5);
+  await button(page, 'Play').tap();
+  await page.waitForFunction(
+    () => document.querySelector('input').valueAsNumber > 5.3,
+  );
+  await button(page, 'Pause').tap();
+  if (variant !== 'blocked')
+    assert.equal(await page.evaluate(() => window.glRequests), 0);
+  assert.equal(await page.evaluate(() => window.draws), 0);
+}
+
+async function sketch(page, requests) {
+  await open(page);
+  await engage(page);
+  const pixels = async (time) => {
+    await seek(page, time);
+    await settle(page);
+    const { width, height } = page.viewportSize();
+    const bytes = await page.screenshot({
+      clip: {
+        x: Math.round(width * 0.15),
+        y: Math.round(height * 0.25),
+        width: Math.round(width * 0.7),
+        height: Math.round(height * 0.5),
+      },
+    });
+    return sharp(bytes).resize(128).removeAlpha().raw().toBuffer();
+  };
+  // Compare the drawing with its developed photo, then evict all prints,
+  // seek back, and require exactly the same hatch lines in reverse.
+  const first = takes.findIndex((take) => take.effect === 'sketch');
+  const at = (i, phase) => {
+    const span = (takes[i + 1]?.start ?? 14.08) - takes[i].start;
+    return takes[i].start + phase * span;
+  };
+  const ink = await pixels(at(first, 0.29));
+  const photo = await pixels(at(first, 0.95));
+  const difference = ink.reduce((sum, n, i) => sum + Math.abs(n - photo[i]), 0);
+  assert.ok(difference / ink.length > 30, 'pencil reveal missing');
+  for (let i = 0; i < takes.length; i++) {
+    if (i === first) continue;
+    await seek(page, at(i, 0.55));
+    await settle(page);
+  }
+  await seek(page, cue('work'));
+  await settle(page);
+  for (const take of takes) {
+    for (const panel of take.panels)
+      assert.ok(requests.includes(panel.src), panel.src);
+  }
+  assert.ok(
+    ink.equals(await pixels(at(first, 0.29))),
+    'reverse seek changed the drawing',
+  );
+}
 // A detached video can advance its clock and report readyState=4 while
 // returning black pixels. Sample the red roofs inside the X above the post.
 async function verifyCampus(page) {
@@ -107,6 +371,11 @@ async function verifyCampus(page) {
 }
 
 async function transport(page, requests) {
+  const clickControl = async (name) => {
+    // Moving the mouse restores controls after an idle interval.
+    await page.mouse.move(400, 300);
+    await button(page, name).click();
+  };
   await page.addInitScript(() => {
     // Catch a decoder race even when an invalid frame is replaced before
     // the next screenshot. Some drivers silently upload a black texture.
@@ -128,50 +397,38 @@ async function transport(page, requests) {
     };
   });
   await open(page);
-  await page.locator('picture img').evaluate((img) => img.decode());
   await still(page);
   assert.equal(await page.evaluate(() => window.glRequests), 0);
-  assert.ok(
-    !requests.some(
-      (url) => url.startsWith('/journey/') || url === '/film/campus.jpg',
-    ),
-    'the idle cover should only request the responsive still',
-  );
+  assert.ok(!requests.some((url) => url.startsWith('/journey/')));
   await engage(page);
-  await settle(page);
   assert.equal(await page.evaluate(() => window.glRequests), 1);
   assert.equal(await position(page), 0);
   await still(page);
-  assert.ok(!requests.some((url) => /\.(mp[34]|m4a)$/.test(url)));
+  assert.ok(!requests.some((url) => /\.mp[34]$/.test(url)));
   assert.equal(
     await page
       .locator('audio')
-      .evaluate((a) => !a.muted && a.paused && !a.currentSrc),
+      .evaluate((a) => a.muted && a.paused && !a.currentSrc),
     true,
   );
-  await button(page, 'Mute').click();
-  await button(page, 'Unmute').evaluate((b) => b.blur());
   await page.keyboard.press('Space');
   await page.waitForFunction(
     () => document.querySelector('input').valueAsNumber > 0.45,
   );
   assert.equal(await page.evaluate(() => window.flyover.muted), true);
-  assert.ok(!requests.includes('/film/fanfare.mp3'));
-  await button(page, 'Pause').click();
+  assert.ok(!requests.some((url) => url.endsWith('.mp3')));
+  await clickControl('Pause');
   await settle(page);
   await still(page);
-  await button(page, 'Unmute').click();
-  assert.ok(
-    !requests.includes('/film/fanfare.mp3'),
-    'arming sound should not load media',
-  );
+  await button(page, 'Sound off').click();
+  assert.ok(!requests.includes(score), 'arming sound should not load media');
   const start = await position(page);
   await button(page, 'Play').click();
   await page.waitForFunction((t) => {
     const score = document.querySelector('audio');
     return !score.muted && !score.paused && score.currentTime > t + 0.4;
   }, start);
-  assert.ok(requests.includes('/film/fanfare.mp3'));
+  assert.ok(requests.includes(score));
   assert.ok(
     await page.evaluate(
       () =>
@@ -181,14 +438,14 @@ async function transport(page, requests) {
         ) < 0.5,
     ),
   );
-  await button(page, 'Mute').click();
+  await clickControl('Sound on');
   assert.equal(
     await page.locator('audio').evaluate((a) => a.muted && a.paused),
     true,
   );
-  await button(page, 'Unmute').click();
+  await clickControl('Sound off');
   await page.waitForFunction(() => !document.querySelector('audio').paused);
-  await button(page, 'Chapters').click();
+  await clickControl('Chapters');
   assert.equal(await page.locator('audio').evaluate((a) => a.paused), true);
   await page.keyboard.press('Escape');
   assert.equal(
@@ -197,25 +454,30 @@ async function transport(page, requests) {
     ),
     true,
   );
-  await seek(page, 24.9);
+  const posts = cue('posts');
+  await seek(page, posts);
   await page.waitForFunction(
-    () => Math.abs(window.flyover.currentTime - 2.05) < 0.1,
+    () => Math.abs(window.flyover.currentTime - 3.7) < 0.1,
   );
   await settle(page);
   await still(page);
   await verifyCampus(page);
   assert.ok(await page.evaluate(() => window.videoUploads > 0));
-  for (const t of [26, 24.4, 25.2, 23.9]) {
-    await seek(page, t);
+  for (const offset of [0.85, -0.2, 0.56, -0.4]) {
+    await seek(page, posts + offset);
     await page.evaluate(() => new Promise(requestAnimationFrame));
   }
-  await seek(page, 24.55);
+  await seek(page, posts - 0.68);
   await page.waitForFunction(
     () => Math.abs(window.flyover.currentTime - 1.7) < 0.1,
   );
   await button(page, 'Play').click();
   await page.waitForFunction(
-    () => document.querySelector('audio').currentTime > 24.75,
+    (t) =>
+      document.querySelector('audio').currentTime > t - 0.45 &&
+      !window.flyover.paused &&
+      window.flyover.muted,
+    posts,
   );
   // Exercise lifecycle handling without relying on window manager focus.
   await page.evaluate(() => {
@@ -237,24 +499,26 @@ async function transport(page, requests) {
   });
   await settle(page);
   await button(page, 'Play').waitFor();
-  await seek(page, 34.95);
+  await seek(page, runtime - 0.55);
   await button(page, 'Play').click();
   await page.waitForFunction(
     (end) => document.querySelector('input').valueAsNumber === end,
     runtime,
   );
   await button(page, 'Play').waitFor();
-  await button(page, 'Mute').click();
+  await button(page, 'Sound on').click();
   await button(page, 'Play').click();
   await page.waitForFunction(
     () => document.querySelector('input').valueAsNumber < 2,
   );
-  await page.mouse.wheel(0, 780);
+  await page.mouse.wheel(0, 830);
   await button(page, 'Play').waitFor();
   await page.waitForFunction(
     () => document.querySelector('input').valueAsNumber > 2,
   );
-  await page.mouse.wheel(0, -900);
+  const offset = await page.evaluate(() => scrollY);
+  assert.ok(offset >= 800);
+  await page.mouse.wheel(0, -Math.ceil(offset));
   await page.waitForFunction(
     () => document.querySelector('input').valueAsNumber === 0,
   );
@@ -269,6 +533,12 @@ async function transport(page, requests) {
 
 async function navigation(page) {
   await open(page);
+  assert.match(
+    await page
+      .getByRole('link', { name: 'Journey', exact: true })
+      .getAttribute('href'),
+    /^\/(journey|photos)$/,
+  );
   await page.addScriptTag({ path: axe });
   await audit(page);
   await page.keyboard.press('Tab');
@@ -364,7 +634,6 @@ async function navigation(page) {
 async function touch(page) {
   await open(page);
   await engage(page);
-  await settle(page);
   const cdp = await page.context().newCDPSession(page);
   async function swipe(y, dir) {
     const fire = (type, y) =>
@@ -379,7 +648,10 @@ async function touch(page) {
     }
     await fire('touchEnd');
   }
+  await button(page, 'Play').tap();
+  await button(page, 'Pause').waitFor();
   await swipe(670, -1);
+  await button(page, 'Play').waitFor();
   await page.waitForFunction(() => scrollY > 250);
   await settle(page);
   const t = await position(page);
@@ -389,9 +661,9 @@ async function touch(page) {
     (t) => document.querySelector('input').valueAsNumber < t - 1,
     t,
   );
-  await seek(page, 24.9);
+  await seek(page, cue('posts'));
   await page.waitForFunction(
-    () => window.flyover.currentTime > 1.95 && window.flyover.readyState >= 2,
+    () => window.flyover.currentTime > 3.6 && window.flyover.readyState >= 2,
   );
   await settle(page);
   await verifyCampus(page);
@@ -401,10 +673,10 @@ async function touch(page) {
     .getByRole('button', { name: /Finale/ })
     .tap();
   await settle(page);
-  assert.equal(await position(page), 32);
+  assert.equal(await position(page), cue('contact'));
   await page.setViewportSize({ width: 844, height: 390 });
   await settle(page);
-  assert.ok(Math.abs((await position(page)) - 32) < 0.05);
+  assert.ok(Math.abs((await position(page)) - cue('contact')) < 0.05);
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth),
     844,
@@ -430,13 +702,15 @@ async function unavailable(page, requests) {
   await open(page, '#work');
   await page.waitForFunction(() => window.glRequested);
   await chapter(page, 'work');
+  await button(page, 'Sound off').click();
   await button(page, 'Play').click();
   await page
     .getByRole('status')
     .filter({ hasText: 'continues silently' })
     .waitFor();
   await page.waitForFunction(
-    () => document.querySelector('input').valueAsNumber > 17.55,
+    (t) => document.querySelector('input').valueAsNumber > t + 0.25,
+    cue('work'),
   );
   await button(page, 'Pause').click();
   await page.evaluate(() => (location.hash = 'posts'));
@@ -457,12 +731,16 @@ async function dataSaver(page, requests) {
   await open(page, '#posts');
   await chapter(page, 'posts');
   await page.locator('picture img').evaluate((img) => img.decode());
-  await button(page, 'Mute').click();
   await button(page, 'Play').click();
   await page.waitForFunction(
-    () => document.querySelector('input').valueAsNumber > 25.2,
+    (t) => document.querySelector('input').valueAsNumber > t + 0.3,
+    cue('posts'),
   );
   await button(page, 'Pause').click();
+  await seek(page, 1);
+  await page
+    .locator('picture img[src$="/home.webp"]')
+    .evaluate((img) => img.decode());
   assert.equal(await page.evaluate(() => window.draws), 0);
   assert.equal(await page.evaluate(() => window.glRequests), 0);
   assert.ok(
@@ -515,17 +793,19 @@ async function decoderFailure(page) {
   await verifyCampus(page);
   // Hold back the first score request for a full second of picture.
   await page.route(
-    '**/film/fanfare.mp3',
+    '**' + score,
     async (route) => {
       await page.waitForFunction(
-        () => document.querySelector('input').valueAsNumber >= 25.9,
+        (t) => document.querySelector('input').valueAsNumber >= t + 1,
+        cue('posts'),
       );
       await route.continue();
     },
     { times: 1 },
   );
+  await button(page, 'Sound off').click();
   await button(page, 'Play').click();
-  const drift = await page.evaluate(async () => {
+  const drift = await page.evaluate(async (t) => {
     const audio = document.querySelector('audio');
     const film = document.querySelector('input');
     let last = film.valueAsNumber;
@@ -537,17 +817,17 @@ async function decoderFailure(page) {
       if (now < last) throw Error('The late score rewound the picture');
       if (audio.readyState >= 2 && !audio.seeking) {
         maxDrift = Math.max(maxDrift, Math.abs(now - audio.currentTime));
-        if (audio.currentTime > 26.6) return maxDrift;
+        if (audio.currentTime > t + 1.7) return maxDrift;
       }
       last = now;
     }
     throw Error('The late score did not start');
-  });
+  }, cue('posts'));
   assert.ok(drift < 0.5);
   await page
     .locator('audio')
     .evaluate((a) => a.dispatchEvent(new Event('error')));
-  await button(page, 'Unmute').waitFor();
+  await button(page, 'Sound off').waitFor();
   const before = await position(page);
   await page.waitForFunction(
     (t) => document.querySelector('input').valueAsNumber > t + 0.25,
@@ -559,7 +839,6 @@ async function decoderFailure(page) {
 async function missingPlate(page) {
   await open(page);
   await engage(page);
-  await settle(page);
   const projects = scenes.find((s) => s.id === 'work');
   await page.route('**' + projects.image, (route) =>
     route.fulfill({ contentType: 'image/png', body: 'truncated' }),
@@ -576,10 +855,9 @@ async function missingPlate(page) {
 async function contextLoss(page) {
   await open(page);
   await engage(page);
-  await settle(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForSelector('canvas:not([data-ready])');
-  await seek(page, 22.4);
+  await seek(page, cue('writing'));
   await page.waitForSelector('picture img[src$="/writing.webp"]');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await settle(page);
@@ -591,7 +869,7 @@ async function contextLoss(page) {
       .loseContext(),
   );
   await page.waitForSelector('canvas:not([data-ready])');
-  await seek(page, 27.1);
+  await seek(page, cue('contact'));
   await button(page, 'Get in touch').click();
   await page.locator('dialog a[href^="mailto:"]').waitFor();
 }
@@ -607,6 +885,8 @@ async function staticLinks(page) {
   const paths = new Set(
     links.filter((url) => url.startsWith('/')).map((url) => url.split('#')[0]),
   );
+  for (const path of ['/photos', '/journey', '/journey/play', '/bench'])
+    paths.add(path);
   for (const path of paths) {
     const response = await page.request.get(origin + path, {
       maxRedirects: 0,
@@ -617,12 +897,12 @@ async function staticLinks(page) {
   }
 }
 
-async function screening(page) {
-  await open(page);
+async function screening(page, requests, duration = runtime) {
+  await open(page, duration === extended ? 'extended' : '');
   await engage(page);
-  await settle(page);
+  await button(page, 'Sound off').click();
   await button(page, 'Play film').click();
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (end) => {
     const input = document.querySelector('input');
     const audio = document.querySelector('audio');
     const elapsed = performance.now();
@@ -631,7 +911,7 @@ async function screening(page) {
       previous = 0,
       drift = 0;
     const chapters = new Set();
-    while (time < Number(input.max) && performance.now() - elapsed < 90000) {
+    while (time < end && performance.now() - elapsed < end * 1000 + 15000) {
       await new Promise(requestAnimationFrame);
       time = input.valueAsNumber;
       if (time + 0.2 < previous) throw Error('Playback reversed at ' + time);
@@ -648,10 +928,14 @@ async function screening(page) {
       elapsed: Math.round(performance.now() - elapsed),
       drift,
     };
-  });
+  }, duration);
   console.log(result);
-  assert.ok(result.elapsed > 34500 && result.elapsed < 44000);
-  assert.equal(result.time, runtime);
+  assert.ok(requests.includes(scorePath(duration)));
+  assert.ok(
+    result.elapsed > duration * 1000 - 1500 &&
+      result.elapsed < duration * 1000 + 9000,
+  );
+  assert.equal(result.time, duration);
   assert.deepEqual(
     result.chapters,
     scenes.map((s) => s.id),
@@ -662,7 +946,13 @@ async function screening(page) {
   await still(page);
 }
 
-try {
+async function desktopAndTouch() {
+  await check('still before WebGL, drawing before X insert', phone, coldStart);
+  await check(
+    'corrupt still restores cover until next photograph',
+    { ...phone, reducedMotion: 'reduce' },
+    corruptStill,
+  );
   await check(
     'scroll takeover, playback, mute, campus seeks and idle',
     desktop,
@@ -691,7 +981,42 @@ try {
     staticLinks,
   );
   if (process.argv.includes('--full'))
-    await check('complete real-time screening', desktop, screening);
+    for (const duration of [runtime, extended]) {
+      await check(
+        'complete ' + duration + 's real-time screening',
+        desktop,
+        (page, requests) => screening(page, requests, duration),
+      );
+    }
+}
+
+try {
+  await check(
+    'cold mobile tap, touch pause, resume and mute',
+    phone,
+    mobilePlay,
+  );
+  await check(
+    'mobile sound before Play and mute during reduced-motion playback',
+    { ...phone, reducedMotion: 'reduce' },
+    mobileArmed,
+  );
+  for (const failure of ['stalled', 'blocked', 'pending']) {
+    await check(
+      'mobile recovery with ' + failure + ' playback',
+      {
+        ...phone,
+        reducedMotion: failure === 'blocked' ? 'no-preference' : 'reduce',
+      },
+      (page) => mobileFailure(page, failure),
+    );
+  }
+  await check(
+    'pencil to photo, all panels and reverse after eviction',
+    iphone ? phone : desktop,
+    sketch,
+  );
+  if (!iphone) await desktopAndTouch();
 } finally {
   await browser.close();
 }

@@ -34,12 +34,15 @@ export async function observe(page) {
       if (name === 'webgl' || name === 'webgl2') window.glRequests++;
       return getContext.call(this, name, ...args);
     };
-    const draw = WebGL2RenderingContext.prototype.drawElements;
-    WebGL2RenderingContext.prototype.drawElements = function (...args) {
-      window.draws++;
-      window.lastDraw = performance.now();
-      return draw.apply(this, args);
-    };
+    const gl = window.WebGL2RenderingContext?.prototype;
+    if (gl) {
+      const draw = gl.drawElements;
+      gl.drawElements = function (...args) {
+        window.draws++;
+        window.lastDraw = performance.now();
+        return draw.apply(this, args);
+      };
+    }
     Object.defineProperty(window, 'flyover', {
       get: () => document.querySelector('[data-film] video'),
     });
@@ -49,7 +52,7 @@ export async function observe(page) {
 
 export async function seek(page, time) {
   // Use the public range's native input event, also on touch viewports.
-  await page.locator('input[type=range]').evaluate((input, t) => {
+  await page.locator('[data-film] input[type=range]').evaluate((input, t) => {
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
       'value',
@@ -58,10 +61,14 @@ export async function seek(page, time) {
   }, time);
 }
 
-// Begin a real interaction before expecting a GPU-backed frame.
+// The idle cover is a static print. Wake its renderer with one step of the
+// real timeline, avoiding any pointer movement that might bias the camera.
 export async function engage(page) {
-  await page.waitForSelector('input[aria-valuetext]');
-  await page.mouse.move(12, 12);
+  await page.waitForSelector('[data-film] input[aria-valuetext]');
+  await seek(page, 0.01);
+  await page.waitForSelector('canvas[data-ready]');
+  await seek(page, 0);
+  await settle(page);
 }
 
 export async function settle(page) {

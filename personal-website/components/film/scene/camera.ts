@@ -1,3 +1,4 @@
+import { cueIndex } from '../cueIndex.ts';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { letters, type Glyph } from './letters.ts';
 
@@ -54,10 +55,7 @@ const stops = [
 // Piecewise cubic Hermite interpolation. The time-weighted tangents give
 // the camera one velocity either side of a key, even with unequal cue gaps.
 export function sampleDolly(time: number) {
-  const i = Math.max(
-    0,
-    stops.findLastIndex((point) => point[0] < time),
-  );
+  const i = cueIndex(stops, (point) => point[0] < time);
   const a = stops[Math.max(0, i - 1)],
     b = stops[i],
     c = stops[Math.min(stops.length - 1, i + 1)],
@@ -98,9 +96,10 @@ export function positionCamera(
   const cy = 0.46 - (0.115 + rise) * portrait;
   // Use an off-axis projection. The point of interest remains over the
   // picture well as we orbit it; captions have space even on a narrow phone.
-  const focusX = 0.5 + (cx - 0.5) * (1 - pull) * (1 - centered);
+  const focusX = cx + (0.5 - cx) * (pull + centered * (1 - pull));
   const endY = 0.445 - 0.04 * portrait - 0.045 * wrap * ease(0.5, 0.92, aspect);
-  const focusY = (cy + (endY - cy) * pull) * (1 - centered) + 0.5 * centered;
+  const restingY = cy + (endY - cy) * pull;
+  const focusY = restingY + (0.5 - restingY) * centered;
   const span =
     height *
     ((1 - pull) * Math.max(1, 0.96 / aspect) +
@@ -144,32 +143,4 @@ export function letterPosition(glyph: Glyph, wrap: number) {
 // The lacquered stage meets the lowest point of the type, the foot of the X.
 export function floorLevel(wrap: number) {
   return letterPosition('X', wrap)[1] - 67;
-}
-
-// The original dolly is a spatial path. This independent edit list controls
-// the pace of the moves without changing the geometry or its light cues.
-const cuts = [
-  [0, 0],
-  [13.25, 0.75],
-  [15, 7],
-  [16.6, 15],
-  [18.4, 24],
-  [20.2, 32],
-  [21.8, 40],
-  [23.4, 48],
-  [24.9, 53],
-  [26.65, 57],
-  [27.55, 60.5],
-  [28.54, 62.3],
-  [35.81, 72],
-];
-export function dollyTime(seconds: number) {
-  const i = Math.max(
-    0,
-    cuts.findLastIndex(([at]) => at <= seconds),
-  );
-  const [a, x] = cuts[i];
-  if (i === cuts.length - 1) return x;
-  const [b, y] = cuts[i + 1];
-  return x + (y - x) * unit((seconds - a) / (b - a));
 }

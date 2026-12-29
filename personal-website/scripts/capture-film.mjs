@@ -30,7 +30,6 @@ try {
     const issues = await observe(page);
     await page.goto(origin);
     await engage(page);
-    await settle(page);
     // Just the cast and its light. Controls and legible captions stay in HTML.
     await page.addStyleTag({
       content:
@@ -41,7 +40,7 @@ try {
       if (scene.video)
         await page.waitForFunction(
           () =>
-            window.flyover?.currentTime > 1.9 && window.flyover.readyState >= 2,
+            window.flyover?.currentTime > 3 && window.flyover.readyState >= 2,
         );
       await settle(page);
       const pixels = await page.screenshot({ caret: 'initial' });

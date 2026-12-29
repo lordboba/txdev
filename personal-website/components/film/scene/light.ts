@@ -6,7 +6,7 @@ import {
   PlaneGeometry,
   Points,
   ShaderMaterial,
-  type Group,
+  type Scene,
 } from 'three';
 import { ease } from './camera';
 import { type Glyph } from './letters';
@@ -73,7 +73,7 @@ function dust() {
         gl_Position=vec4(xy,0.,1.);
         float bokeh=pow(z,34.);
         gl_PointSize=clamp((1.+2.2*z+14.*bokeh)*height/960.,1.,24.);
-        colour=mix(vec3(1.,.29,.125),vec3(1.,.77,.61),position.x);
+        colour=mix(vec3(.62,.77,1.),vec3(1.,.77,.61),position.x);
         colour*=(.22+.18*sin(age*1.68))*(1.-.88*bokeh);
       }
     `,
@@ -90,7 +90,7 @@ function dust() {
   return points;
 }
 
-export function lights(stage: Group, anchor: (glyph: Glyph) => Mesh) {
+export function lights(stage: Scene, anchor: (glyph: Glyph) => Mesh) {
   const air = dust();
   stage.add(air);
   const quad = new PlaneGeometry(2, 2);

@@ -11,7 +11,7 @@
     "dev:webpack": "next dev --webpack",
     "test": "node --test --test-isolation=none \"{components,content,lib}/**/*.test.{mjs,mts}\"",
     "test:watch": "node --test --watch \"{components,content,lib}/**/*.test.{mjs,mts}\"",
-    "test:film": "node --test --test-isolation=none content/film.test.mts components/film/scene.test.mts",
+    "test:film": "node --test --test-isolation=none content/film.test.mts content/photos.test.mts content/cuts.test.mts components/film/*.test.mts",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "npm test && npm run lint && npm run typecheck",
     "bench:measure": "node scripts/bench-ablate-measure.mjs",

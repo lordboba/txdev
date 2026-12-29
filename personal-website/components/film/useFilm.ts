@@ -1,5 +1,9 @@
 'use client';
 
+import { openingStill } from '@/content/photos';
+import { atMark, montageTime, scorePath, type Duration } from '@/content/cuts';
+import { cueIndex } from './cueIndex.ts';
+import { soundtrack } from './score';
 import { useCallback, useRef, useState } from 'react';
 import type { Scene } from '@/content/film';
 import type { createRenderer } from './scene/render';
@@ -14,13 +18,15 @@ type Status = {
   sound: boolean;
   unavailable: boolean;
   live: boolean;
+  still: ReturnType<typeof openingStill>;
 };
 const initial: Status = {
   active: 0,
   playing: false,
-  sound: true,
+  sound: false,
   unavailable: false,
   live: false,
+  still: null,
 };
 
 // React owns the controls and the currently readable chapter. Its callback
@@ -28,7 +34,7 @@ const initial: Status = {
 function mount(
   root: HTMLElement,
   scenes: Scene[],
-  duration: number,
+  duration: Duration,
   publish: (status: Status) => void,
 ) {
   const life = new AbortController();
@@ -51,47 +57,41 @@ function mount(
   let scrollTime = 0;
   let lastMotion = 0;
   let epoch = 0;
-  let hudTimer = 0;
-  // The responsive poster is the actual opening frame. Don't import Three,
-  // decode four full photographs or allocate a GPU context for an idle visit.
   let engaged = false;
+  let useStills = false;
+  const unavailableStills = new Set<string>();
+  let idle = 0;
   function engage() {
     if (engaged) return;
     engaged = true;
     void chooseRenderer();
   }
-  function wakeControls() {
-    engage();
-    clearTimeout(hudTimer);
+  function wake() {
+    clearTimeout(idle);
     root.removeAttribute('data-idle');
     if (status.playing)
-      hudTimer = window.setTimeout(
-        () => root.setAttribute('data-idle', ''),
-        1700,
-      );
+      idle = window.setTimeout(() => root.setAttribute('data-idle', ''), 1650);
   }
-  root.addEventListener('pointermove', wakeControls, options);
-  root.addEventListener('pointerdown', wakeControls, options);
-  root.addEventListener('keydown', wakeControls, options);
-  root.addEventListener(
-    'click',
-    (event) => {
-      if (
-        event.target instanceof HTMLElement &&
-        event.target.hasAttribute('data-chapter') &&
-        status.playing
-      )
-        pause();
+  function fallbackStill() {
+    const still = useStills && openingStill(montageTime(time, duration));
+    return still && !unavailableStills.has(still.src) ? still : null;
+  }
+  root.querySelector('picture img')!.addEventListener(
+    'error',
+    () => {
+      if (!status.still) return;
+      unavailableStills.add(status.still.src);
+      change({ still: null });
     },
     options,
   );
-  let soundRequest = 0;
-  let scoreAligned = false;
-  score.muted = !status.sound;
+  const creditsStart = atMark(62.3, duration);
+  const music = soundtrack(score, scorePath(duration), signal, () =>
+    change({ sound: false, unavailable: true }),
+  );
 
   function change(values: Partial<Status>) {
     status = { ...status, ...values };
-    if (values.playing !== undefined) wakeControls();
     updateTitles();
     publish(status);
   }
@@ -100,14 +100,23 @@ function mount(
   // casting read alone. A paused chapter always has fully legible copy.
   function updateTitles() {
     const clamp = (n: number) => Math.max(0, Math.min(1, n));
-    const { live } = status;
-    const finale = scenes.at(-1)!.start;
+    const { active, live, playing } = status;
+    const finale = scenes[scenes.length - 1].start;
     const reveal = live ? clamp((time - finale) / 1.4) : Number(time >= finale);
-    const credits = live ? clamp((time - 28.54) / 1.4) : 1;
+    const credits = live ? clamp((time - creditsStart) / 1.4) : 1;
+    const photoTime = montageTime(time, duration);
+    root.toggleAttribute(
+      'data-cut',
+      Boolean(status.still) ||
+        (live && photoTime >= 0.14 && time < scenes[1].start),
+    );
     root.style.setProperty('--reveal', String(reveal));
     root.style.setProperty('--credits', String(credits));
     root.toggleAttribute('data-unveiling', time >= finale && credits === 0);
-    root.toggleAttribute('data-cut', live && time > 0.13 && time < 14.08);
+    const before = active === 0 ? 1 : time - scenes[active].start;
+    const after = (scenes[active + 1]?.start ?? duration) - time;
+    const opacity = live && playing ? clamp(Math.min(before, after) / 0.36) : 1;
+    root.style.setProperty('--caption', String(opacity));
   }
 
   async function chooseRenderer() {
@@ -116,46 +125,59 @@ function mount(
     const { saveData } =
       (navigator as Navigator & { connection?: { saveData?: boolean } })
         .connection ?? {};
-    if (!engaged || motion.matches || saveData || document.hidden) return;
+    if (!engaged || document.hidden) return;
+    function fallback() {
+      useStills = !saveData;
+      change({ live: false, still: fallbackStill() });
+    }
+    if (motion.matches || saveData) return fallback();
+    // A tap can precede the GPU and chunk download by several seconds.
+    // Keep showing photographs on the same clock until a live frame exists.
+    useStills = true;
     try {
       const { createRenderer } = await import('./scene/render');
       if (signal.aborted || motion.matches || renderer || document.hidden)
         return;
-      renderer = createRenderer(canvas, clip, scenes, (live) => {
-        if (!signal.aborted && live !== status.live) change({ live });
+      renderer = createRenderer(canvas, clip, scenes, duration, (live) => {
+        if (signal.aborted) return;
+        if (!live) return fallback();
+        useStills = false;
+        change({ live: true, still: null });
       });
-      renderer?.update(time, status.playing);
+      if (!renderer) return fallback();
+      renderer.update(time, status.playing);
     } catch {
       // An unavailable GPU or a missing lazy chunk leaves the DOM edit intact.
       delete canvas.dataset.ready;
+      if (!signal.aborted) fallback();
     }
   }
 
   function draw(t: number, writeScroll = false, now?: number) {
     time = Math.max(0, Math.min(duration, t));
-    // Also cover fragment links, native scroll restoration and range seeks.
     if (time > 0) engage();
     if (writeScroll) {
       const top = (time / duration) * maxScroll;
-      window.scrollTo({ top, behavior: 'instant' });
+      window.scrollTo(0, top);
       lastScroll = window.scrollY;
     }
-    const active = scenes.findLastIndex((scene) => time >= scene.start);
-    if (active !== status.active) {
-      change({ active });
-      if (scenes.some((s) => '#' + s.id === location.hash))
+    const active = cueIndex(scenes, (scene) => time >= scene.start);
+    const still = fallbackStill();
+    const changed = active !== status.active;
+    if (changed || still !== status.still) {
+      change({ active, still });
+      if (changed && scenes.some((s) => '#' + s.id === location.hash))
         setHash(scenes[active].id);
     } else updateTitles();
     range.value = String(time);
     range.style.setProperty('--position', (time / duration) * 100 + '%');
-    const shownSecond = time === duration ? Math.ceil(time) : Math.floor(time);
-    if (lastSecond !== shownSecond || !range.hasAttribute('aria-valuetext')) {
-      lastSecond = shownSecond;
-      counter.textContent = stamp(shownSecond);
+    if (changed || lastSecond !== Math.floor(time)) {
+      lastSecond = Math.floor(time);
+      counter.textContent = stamp(time);
       counter.dateTime = 'PT' + lastSecond + 'S';
       range.setAttribute(
         'aria-valuetext',
-        stamp(shownSecond) +
+        stamp(time) +
           ' of ' +
           stamp(Math.ceil(duration)) +
           ' · ' +
@@ -174,9 +196,9 @@ function mount(
     stopCoasting();
     if (!status.playing) return;
     cancelAnimationFrame(frame);
-    soundRequest++;
-    score.pause();
+    music.pause();
     change({ playing: false });
+    wake();
     renderer?.update(time, false);
   }
 
@@ -185,70 +207,18 @@ function mount(
     draw(t, true);
   }
 
-  // A decoder or output device can fail after play() has resolved.
-  function audioFailed() {
-    if (!status.sound || signal.aborted) return;
-    soundRequest++;
-    score.muted = true;
-    score.pause();
-    score.removeAttribute('src');
-    score.load();
-    change({ sound: false, unavailable: true });
-  }
-  score.addEventListener('error', audioFailed, options);
-
-  // The media clock can start ticking a frame before play() resolves, or
-  // the promise can settle first. Sync on whichever happens first, once.
-  function alignScore(t: number) {
-    if (scoreAligned) return;
-    if (t - score.currentTime > 0.12) score.currentTime = Math.min(t, duration);
-    scoreAligned = true;
-  }
-
-  function startSound() {
-    const request = ++soundRequest;
-    scoreAligned = false;
-    if (!score.hasAttribute('src')) score.src = '/film/fanfare.mp3';
-    score.currentTime = time;
-    void score
-      .play()
-      .then(() => {
-        if (request !== soundRequest || signal.aborted) return;
-        // The visitor may have watched several seconds while the first
-        // audio bytes arrived. Catch the music up before it owns the clock.
-        alignScore((performance.now() - epoch) / 1000);
-      })
-      .catch(() => {
-        if (request === soundRequest) audioFailed();
-      });
-  }
-
   function toggleSound() {
     score.muted = !score.muted;
     change({ sound: !score.muted, unavailable: false });
-    if (score.muted) {
-      soundRequest++;
-      score.pause();
-    } else if (status.playing) startSound();
+    if (score.muted) music.pause();
+    else if (status.playing) void music.play(time);
   }
 
   function tick(now: number) {
     if (!status.playing) return;
-    let next = (now - epoch) / 1000;
-    // Free-run while silent. Once the score is audible its media clock
-    // corrects drift, including a decoder stall or a dropped animation frame.
-    if (
-      status.sound &&
-      !score.paused &&
-      !score.seeking &&
-      score.readyState >= 2
-    ) {
-      if (!scoreAligned) alignScore(next);
-      else if (Math.abs(next - score.currentTime) > 0.085) {
-        next = Math.max(time, score.currentTime);
-        epoch = now - next * 1000;
-      }
-    }
+    const projected = (now - epoch) / 1000;
+    const next = Math.max(time, music.position(projected, now));
+    if (next !== projected) epoch = now - next * 1000;
     draw(next, true, now);
     if (time >= duration) pause();
     else frame = requestAnimationFrame(tick);
@@ -261,10 +231,12 @@ function mount(
     }
     stopCoasting();
     if (time >= duration - 0.05) seek(0);
+    engage();
     epoch = performance.now() - time * 1000;
     change({ playing: true });
-    if (status.sound) startSound();
+    wake();
     frame = requestAnimationFrame(tick);
+    if (status.sound) void music.play(time);
   }
 
   function jump(index: number) {
@@ -348,13 +320,7 @@ function mount(
       return;
     switch (e.key) {
       case ' ':
-        if (
-          (e.target instanceof HTMLButtonElement &&
-            e.target.getClientRects().length &&
-            e.target.checkVisibility()) ||
-          e.repeat
-        )
-          return;
+        if (e.target instanceof HTMLButtonElement || e.repeat) return;
         e.preventDefault();
         play();
         break;
@@ -386,6 +352,21 @@ function mount(
 
   measure();
   onHash();
+  root.addEventListener('pointermove', wake, options);
+  root.addEventListener(
+    'click',
+    (e) => {
+      if (
+        status.playing &&
+        e.target instanceof Element &&
+        !e.target.closest('button,a,input,dialog,.controls')
+      )
+        pause();
+    },
+    { signal },
+  );
+  root.addEventListener('pointerdown', wake, options);
+  window.addEventListener('keydown', wake, options);
   window.addEventListener('scroll', scroll, options);
   window.addEventListener('resize', measure, options);
   const takeover = () => {
@@ -406,17 +387,16 @@ function mount(
     jump,
     toggleSound,
     dispose() {
-      clearTimeout(hudTimer);
       life.abort();
+      clearTimeout(idle);
       stopCoasting();
       cancelAnimationFrame(frame);
-      score.pause();
       renderer?.dispose();
     },
   };
 }
 
-export function useFilm(scenes: Scene[], duration: number) {
+export function useFilm(scenes: Scene[], duration: Duration) {
   const [status, setStatus] = useState(initial);
   const controls = useRef<ReturnType<typeof mount> | null>(null);
   const stage = useCallback(

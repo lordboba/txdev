@@ -7,10 +7,9 @@ import {
   Raycaster,
   Vector3,
 } from 'three';
-import { runtime } from '../../content/film.ts';
+import { extended as runtime } from '../../content/cuts.ts';
 import { castLetter, glyphs, letters } from './scene/letters.ts';
 import {
-  dollyTime,
   floorLevel,
   letterPosition,
   positionCamera,
@@ -56,7 +55,7 @@ test('light passes through the counters but hits the X inlay', () => {
 });
 
 test('the dolly is continuous, reversible and independent of traversal speed', () => {
-  const frames = Array.from({ length: dollyTime(runtime) * 10 + 1 }, (_, i) =>
+  const frames = Array.from({ length: runtime * 10 + 1 }, (_, i) =>
     sampleDolly(i / 10),
   );
   for (let i = frames.length - 1; i >= 0; i--) {
@@ -110,7 +109,7 @@ test('all nine letters fit at the reveal on phone, tablet, desktop and ultrawide
     2.2,
     3.5,
   ]) {
-    for (const time of [62.3, 63.5, 66, 69, dollyTime(runtime)]) {
+    for (const time of [62.3, 63.5, 66, 69, runtime]) {
       for (const x of [-1, 1])
         for (const y of [-1, 1]) {
           const { wrap } = positionCamera(
@@ -148,12 +147,4 @@ test('the name stands on the floor in one line and in two', () => {
     const gap = Math.min(...feet) - floorLevel(wrap);
     assert.ok(gap > 0 && gap < 2);
   }
-});
-
-test('the edit reaches the original reveal in order and ends with the full title', () => {
-  assert.equal(dollyTime(0), 0);
-  assert.equal(dollyTime(runtime), 72);
-  assert.equal(dollyTime(28.54), 62.3);
-  for (let f = 1; f <= runtime * 24; f++)
-    assert.ok(dollyTime(f / 24) > dollyTime((f - 1) / 24));
 });

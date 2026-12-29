@@ -1,11 +1,12 @@
-import { photos } from './photos.ts';
+import { atMark, short, type Duration } from './cuts.ts';
 import { experiences } from './experienceData.ts';
+import { photos } from './photos.ts';
 import { projects } from './projectData.ts';
 import { journeyArtifacts, journeyBeats } from './journeyData.ts';
 import { contactLinks } from '../lib/siteData.ts';
 import type { BlogPostMeta } from '../lib/blog.ts';
 
-export const runtime = 35.81;
+export const runtime = short;
 
 // Stable fragments are also used by links from earlier versions of the site.
 export const chapters = [
@@ -75,7 +76,10 @@ function projectImage(title: string) {
   return project.image;
 }
 
-export function composeFilm(posts: BlogPostMeta[]): Scene[] {
+export function composeFilm(
+  posts: BlogPostMeta[],
+  duration: Duration = runtime,
+): Scene[] {
   const twitter = contactLinks.find((link) => link.label === 'Twitter')?.href;
   if (!twitter) throw new Error('Missing X profile');
   const firstApp = journeyBeats
@@ -90,26 +94,35 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
       id: 'home',
       start: 0,
       cue: 0,
-      chapter: 'Opening',
+      chapter: 'In Motion',
       title: 'Tyler Xiao',
-      image: photos.bridge,
-      inserts: [photos.patio, photos.drones, photos.visitor],
+      image: photos.park.src,
+      inserts: [
+        photos.patio.src,
+        photos.drones.src,
+        projectImage('Charades 2026'),
+      ],
+      copy: 'Software engineer · Computer science at UCLA',
       links: [],
     },
     {
       id: 'profile',
-      start: 15,
-      cue: 15.69,
+      start: 7,
+      cue: 10,
       chapter: 'Origins',
       title: 'San Diego',
       image: still('running-bib'),
       inserts: [still('scratch-or-cello'), projectImage(firstApp)],
+      copy:
+        'I ran cross-country, played cello, and wrote games in Scratch. My first app was ' +
+        firstApp +
+        '.',
       action: 'Explore my story',
       links: [
         {
-          title: 'Journey',
-          href: '/journey',
-          note: 'San Francisco, founders, food and friends',
+          title: 'Walk through my journey',
+          href: '/journey/play',
+          note: 'From San Diego to UCLA and beyond',
           image: still('running-bib'),
         },
         {
@@ -126,12 +139,13 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
     },
     {
       id: 'work',
-      start: 16.6,
-      cue: 17.3,
+      start: 15,
+      cue: 18,
       chapter: 'Projects',
-      title: 'Projects',
+      title: 'Side projects',
       image: projectImage('UCLA Krillion'),
       inserts: ['/projects/ucla-krillion-walk.png'],
+      copy: 'Explore UCLA in 3D with friends or take a seven-question trivia walk from the Hill to Royce Hall.',
       action: 'All projects',
       links: projects.map((p) => ({
         title: p.title,
@@ -143,12 +157,13 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
     },
     {
       id: 'experience',
-      start: 18.4,
-      cue: 19.1,
+      start: 24,
+      cue: 27,
       chapter: 'Experience',
-      title: 'Experience',
+      title: 'On the job',
       image: still('ramp-boat'),
       inserts: [still('ramp-construction')],
+      copy: 'At Ramp, I built tools for recruiters. At Decagon, I worked on AI infrastructure for developers.',
       action: 'See my experience',
       links: [
         {
@@ -175,12 +190,13 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
     },
     {
       id: 'signals',
-      start: 20.2,
-      cue: 20.8,
+      start: 32,
+      cue: 35,
       chapter: 'Community',
       title: 'Sundays in LA',
       image: still('codex-demo'),
       inserts: [still('codex-matcha')],
+      copy: 'I host Codex workshops at UCLA and spend Sundays building with people I just met.',
       action: 'See highlights',
       links: [
         {
@@ -204,11 +220,12 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
     },
     {
       id: 'writing',
-      start: 21.8,
-      cue: 22.4,
+      start: 40,
+      cue: 43,
       chapter: 'Writing',
-      title: 'Writing',
-      image: photos.talk,
+      title: 'Field notes',
+      image: '/assets/blog/shared/me.jpeg',
+      copy: 'Notes from UCLA on building software, studying deep learning and finding my way into startups.',
       action: 'Read my writing',
       links: [
         ...posts.map((p) => ({
@@ -225,12 +242,13 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
     },
     {
       id: 'posts',
-      start: 23.4,
-      cue: 24.9,
+      start: 48,
+      cue: 53,
       chapter: 'Posts on X',
       title: 'UCLA, rebuilt',
       image: '/film/campus.jpg',
       video: '/film/campus.mp4',
+      copy: 'We rebuilt our campus in a browser. Fly over the brick paths and towers of UCLA.',
       action: 'Explore posts',
       links: [
         ...dispatches.map(({ id, ...item }) => ({
@@ -242,8 +260,8 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
     },
     {
       id: 'contact',
-      start: 26.65,
-      cue: 32,
+      start: 57,
+      cue: 69,
       chapter: 'Finale',
       title: 'Tyler Xiao',
       action: 'Get in touch',
@@ -261,7 +279,11 @@ export function composeFilm(posts: BlogPostMeta[]): Scene[] {
       ],
     },
   ];
-  validateFilm(scenes);
+  for (const scene of scenes) {
+    scene.start = atMark(scene.start, duration);
+    scene.cue = atMark(scene.cue, duration);
+  }
+  validateFilm(scenes, duration);
   return scenes;
 }
 
@@ -283,7 +305,7 @@ function destination(href: string) {
   return /^https:\/\/[^/\\\s]/.test(href) && URL.canParse(href);
 }
 
-export function validateFilm(scenes: Scene[]) {
+export function validateFilm(scenes: Scene[], duration: Duration = runtime) {
   const ids = new Set<string>();
   for (const [i, scene] of scenes.entries()) {
     if (!scene.id || ids.has(scene.id))
@@ -292,9 +314,9 @@ export function validateFilm(scenes: Scene[]) {
     if (
       !Number.isFinite(scene.start) ||
       !Number.isFinite(scene.cue) ||
-      scene.start >= runtime ||
+      scene.start >= duration ||
       scene.cue < scene.start ||
-      scene.cue >= runtime ||
+      scene.cue >= duration ||
       (i === 0 ? scene.start !== 0 : scene.start <= scenes[i - 1].cue)
     )
       throw new Error('Invalid cue ' + scene.id);

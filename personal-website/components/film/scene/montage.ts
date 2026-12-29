@@ -1,125 +1,147 @@
 import {
   Mesh,
   PlaneGeometry,
+  Scene,
   ShaderMaterial,
   TextureLoader,
   Vector4,
-  type Scene,
   type Texture,
 } from 'three';
-import { takes } from '../../../content/photos.ts';
-import { ease } from './camera';
+import { takes, type Moment } from '@/content/photos';
+import { cueIndex } from '../cueIndex.ts';
 import { screenVertex } from './alloy';
+import { ease, unit } from './camera';
+import { pencil } from './pencil';
 
-const fragment = /*glsl*/ `
+// Both sides of a moving cut are live. Each plate can be one negative or
+// a pair. On a tall screen the divider runs across, preserving two faces.
+const fragment = /* glsl */ `
 varying vec2 st;
-uniform sampler2D a,b,grain;
-uniform vec4 cropA,cropB;
-uniform float change,clock,aspect,show,hand;
+uniform sampler2D a,b,c,d,field;
+uniform vec4 A,B,C,D;
+uniform float aspect,progress,change,show,hand,clock,paired,previousPair,sketch,printA,printB;
+${pencil}
 
 float glow(float x,float w){return w*w/(x*x+w*w);}
-
-// The cut is a bar of the same alloy as the letters: a lit chamfer, a black
-// channel and a red bounce, with a highlight that runs along it as it moves.
-vec3 bevel(float x,float run,float warmth){
-  vec3 metal=vec3(.1,.03,.026);
-  metal+=vec3(1.,.9,.8)*(1.05*glow(x-.52,.12)+.3*glow(x-.2,.3));
-  metal+=vec3(1.,.11,.06)*.85*glow(x+.6,.2);
-  metal*=.5+.85*glow(run,.3);
-  metal*=1.-.92*glow(x+.12,.07);
-  return mix(metal*vec3(1.,.2,.13),metal,warmth);
+vec3 blade(float edge, float along, float width){
+  float x=edge/width;
+  float line=along-.5+.27*sin(1.05*clock);
+  vec3 metal=vec3(.21,.11,.105)+vec3(.8,.53,.42)*smoothstep(-1.,1.,x);
+  metal+=vec3(.87,.96,1.)*(.5*glow(x-.69,.22)+glow(line,.14));
+  metal+=vec3(.8,.16,.045)*glow(x+.74,.12);
+  metal+=.08*(texture(field,vec2(along*4.,x*.3)).b-.5);
+  return metal;
 }
-
-// signX picks a side of the two-up. pan is the photo's own camera direction
-// and stays with it when it becomes the outgoing shot, so a cut never jumps.
-vec3 expose(sampler2D img,vec4 crop,float signX,float pan,float settle,float upright){
-  // A two-up spread lets both faces in the tall office selfie stay in shot.
-  // Open the office panel before sliding the divider off the left edge.
-  // Both pictures must be full-width again when the next pair is bound.
-  float spread=smoothstep(1.,1.45,aspect)*smoothstep(9.34,9.72,clock)
-    *(1.-smoothstep(10.23,10.52,clock));
-  float width=1.-.437*spread;
-  vec2 span=min(vec2(1.),vec2(aspect*width/.75,.75/(aspect*width)));
-  vec2 panel=vec2((st.x-.5)/width+.5-signX*spread*.40,st.y);
-  float k=crop.w;
-  float spin=pan*(.026-.04*k)*(1.-smoothstep(3.,5.,clock));
-  mat2 rotate=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
-  // An arriving photo rides in with the blade and settles back into frame.
-  span/=crop.z*(1.045+.095*k)*(1.+.1*settle);
-  vec2 centre=vec2(crop.x,1.-crop.y)+vec2(pan*.022,-.028)*(k-.5);
-  centre+=mix(vec2(1.,0.),vec2(0.,1.),upright)*pan*.045*settle;
-  centre=clamp(centre,span*.52,1.-span*.52);
-  vec2 uv=centre+(rotate*(panel-.5))*span;
-  vec3 raw=texture2D(img,uv).rgb;
+vec3 expose(sampler2D image,vec4 crop,vec2 panel,vec2 span,float pan,float t,float paper,float draw){
+  vec2 size=vec2(textureSize(image,0));
+  float ratio=aspect*span.x*size.y/(span.y*size.x);
+  vec2 view=min(vec2(1.),vec2(ratio,1./ratio));
+  view/=crop.z*(1.012+.036*t);
+  // Limit horizontal cropping on group portraits. Excess gate height
+  // becomes a dark, finely edged matte, rather than cutting off a face.
+  view*=max(1.,crop.w/view.x);
+  vec2 centre=vec2(crop.x,1.-crop.y)+vec2(pan*.022,-.02)*(t-.5);
+  vec2 bound=min(vec2(.5),.5*view);
+  centre=clamp(centre,bound,1.-bound);
+  vec2 uv=centre+(panel-.5)*view;
+  vec3 raw=texture(image,uv).rgb;
   float l=dot(raw,vec3(.26,.62,.12));
-  float g=texture2D(grain,gl_FragCoord.xy/512.+clock*.85).r-.5;
-  float radius=length((st-.5)*vec2(.92,1.));
-  float paper=1.-smoothstep(3.83,5.83,clock+.55*st.x);
-  float ink=1.-smoothstep(.024,.14,length(vec2(dFdx(l),dFdy(l))));
-  vec2 dots=mat2(.86,-.5,.5,.86)*gl_FragCoord.xy/6.;
-  float dotScreen=length(fract(dots)-.5);
-  float density=l+g*.055+(.32-dotScreen)*.27;
-  float develop=smoothstep(.73,3.65,clock);
-  vec3 printColor=mix(vec3(.05,.008,.006),vec3(.9,.062,.018),smoothstep(.14,.30,density));
-  printColor=mix(printColor,vec3(1.,.57,.13),smoothstep(.38,.51,density)*develop);
-  printColor=mix(printColor,vec3(1.,.907,.66),smoothstep(.6,.72,density)*develop);
-  printColor*=.45+.55*ink;
-  vec3 graded=(raw-.35)*1.12+vec3(.388,.34,.314);
-  graded+=vec3(.055,.01,.007)*smoothstep(.38,.7,radius);
-  vec3 color=mix(graded,printColor,paper);
-  return color*(1.-.58*smoothstep(.26,.74,radius))+g*.049;
+  vec3 color=(raw-.36)*1.071+vec3(.378,.359,.351);
+  if(paper>.0){
+    vec2 dots=mat2(.86,-.5,.5,.86)*uv*size/5.7;
+    float radius=length(fract(dots)-.5);
+    float intensity=smoothstep(.18,.52,radius+.61*l-.24);
+    vec3 duotone=mix(vec3(.045,.011,.036),vec3(1.,.714,.535),l*.8+.2*intensity);
+    color=mix(color,duotone,.48);
+  }
+  if(draw<.8)color=pencil(image,uv,panel,color,draw);
+  float border=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
+  if(border<0.){
+    vec3 ink=textureLod(image,clamp(uv,0.,1.),6.).rgb;
+    color=vec3(.04,.022,.025)+.14*ink+.16*glow(border,.012);
+    color+=vec3(.6,.29,.21)*glow(border+.005,.0018);
+  }
+  return color;
+}
+vec3 spread(sampler2D leftImage,sampler2D rightImage,vec4 first,vec4 second,float pair,float t,float pan,float paper,float draw){
+  bool tall=aspect<1.;
+  vec2 across=tall?vec2(1.-st.y,st.x):st;
+  float slope=(tall?-.052:.078)*pan;
+  float seam=across.x-.5+slope*(across.y-.5)-pan*.025*(t-.5);
+  bool right=pair>.5 && seam>0.;
+  float extent=pair>.5?.5+abs(slope)*.5+.015:1.;
+  float center=pair>.5?(right?.75:.25):.5;
+  float inside=(across.x-center)/extent+.5;
+  vec2 local=tall?vec2(st.x,1.-inside):vec2(inside,st.y);
+  vec2 size=tall?vec2(1.,extent):vec2(extent,1.);
+  vec3 ink;
+  if(right)ink=expose(rightImage,second,local,size,-pan,t,paper,draw-.069);
+  else ink=expose(leftImage,first,local,size,pan,t,paper,draw);
+  if(pair>.5){
+    float x=seam*(tall?1./aspect:aspect);
+    ink*=1.-.35*glow(x,.018);
+    ink=mix(ink,blade(x,across.y,.0047),1.-smoothstep(.004,.006,abs(x)));
+    ink+=vec3(.7,.09,.026)*glow(x,.021)*glow(across.y-t,.24);
+  }
+  return ink;
 }
 void main(){
-  // A tall frame is cut by a rising or falling blade that crosses its full
-  // width. Widescreen keeps the lateral wipe.
-  float upright=1.-smoothstep(.86,1.24,aspect);
-  vec2 along=mix(st,st.yx,upright);
-  float diagonal=mix(along.x,1.-along.x,hand)+mix(.24,.14,upright)*(along.y-.5);
-  float edge=mix(-.22,1.26,change)-diagonal;
-  float split=smoothstep(1.,1.45,aspect);
-  if(clock>=9.34&&clock<10.64){
-    float divider=.44+.66*(1.-change)-.64*smoothstep(10.28,10.64,clock);
-    edge=mix(edge,st.x-divider+.13*(st.y-.5),split);
+  bool tall=aspect<1.;
+  vec2 axis=tall?vec2(1.-st.y,st.x):st;
+  float cut=axis.x+(.5-axis.y)*.144*hand;
+  float edge=(mix(-.12,1.12,change)-cut)*(tall?1./aspect:aspect);
+  vec3 color;
+  if(edge<0.) color=spread(c,d,C,D,previousPair,1.,-hand,printB,1.);
+  else color=spread(a,b,A,B,paired,progress,hand,printA,sketch);
+  float width=.0105;
+  if (change<1.) {
+    float gap=abs(edge);
+    float solid=1.-smoothstep(width*.9,width*1.1,gap);
+    color*=1.-(edge<0.?.74:.25)*exp(-24.*gap);
+    color=mix(color,blade(edge,axis.y,width),solid);
+    color+=vec3(.84,.182,.054)*glow(edge,.035)*(.26+.9*glow(axis.y-change,.26));
   }
-  if(clock>=10.64&&clock<10.95)edge=mix(edge,change*1.2-st.x-.06+.09*(st.y-.5),split);
-  // Distance from the cut in picture heights, whatever its slope.
-  float slope=length(vec2(dFdx(edge),dFdy(edge)));
-  float d=edge/max(slope,1e-6)*abs(dFdy(st.y));
-  float pan=1.-2.*hand;
-  vec3 prev=expose(b,cropB,clock>=10.64?1.:-1.,-pan,0.,upright);
-  vec3 next=expose(a,cropA,1.,pan,1.-change,upright);
-  // The incoming plate sits above the last one and shades it.
-  const float bar=.0105;
-  prev*=1.-.62*exp(26.*min(0.,d+bar));
-  next*=1.-.3*exp(-60.*max(0.,d-bar));
-  float warmth=smoothstep(3.3,4.6,clock);
-  float solid=1.-smoothstep(bar,bar+.0013,abs(d));
-  vec3 color=mix(prev,next,step(0.,d));
-  color=mix(color,bevel(d/bar,along.y-mix(.1,.9,change),warmth),solid);
-  color+=vec3(1.,.22,.045)*.9*glow(d,.04)*(.14+.62*warmth)*(1.-.8*solid);
-  color+=vec3(.48,.19,.07)*pow(max(0.,1.-abs(clock-4.12)*5.),2.);
-  gl_FragColor=vec4(color,show);
+  float vignette=length((st-.5)*vec2(.94,1.));
+  float grain=texture(field,gl_FragCoord.xy/512.+clock*.81).r-.5;
+  color*=1.-.46*smoothstep(.31,.75,vignette);
+  gl_FragColor=vec4(color+.044*grain,show);
 }
 `;
 
-// An optical wipe joins two independent camera moves. Only decode the next
-// few photographs when the playhead approaches them, never on a fresh cover.
-export function montage(stage: Scene, field: Texture, refresh: () => void) {
+function crop(target: Vector4, photo: Moment) {
+  return target.set(photo.x, photo.y, photo.zoom, photo.width ?? 0);
+}
+
+export function montage(field: Texture, refresh: () => void) {
+  const stage = new Scene();
   const loader = new TextureLoader();
   const ready = new Map<string, Texture>();
   const pending = new Set<string>();
-  let disposed = false;
+  const wanted = new Set<string>();
+  const failed = new Set<string>();
+  const texture = () => ({ value: field });
+  const box = () => ({ value: new Vector4() });
   const u = {
+    field: texture(),
+    a: texture(),
+    b: texture(),
+    c: texture(),
+    d: texture(),
+    A: box(),
+    B: box(),
+    C: box(),
+    D: box(),
     clock: { value: 0 },
+    progress: { value: 0 },
     change: { value: 0 },
     show: { value: 0 },
     aspect: { value: 1 },
-    hand: { value: 0 },
-    cropA: { value: new Vector4() },
-    cropB: { value: new Vector4() },
-    a: { value: field },
-    b: { value: field },
-    grain: { value: field },
+    hand: { value: 1 },
+    paired: { value: 0 },
+    previousPair: { value: 0 },
+    sketch: { value: 1 },
+    printA: { value: 0 },
+    printB: { value: 0 },
   };
   const screen = new Mesh(
     new PlaneGeometry(2, 2),
@@ -128,59 +150,123 @@ export function montage(stage: Scene, field: Texture, refresh: () => void) {
       vertexShader: screenVertex,
       fragmentShader: fragment,
       transparent: true,
-      depthTest: false,
       depthWrite: false,
+      depthTest: false,
     }),
   );
-  screen.renderOrder = 50;
   screen.frustumCulled = false;
-  screen.visible = false;
   stage.add(screen);
+  let index = -1;
+  let reversing = false;
+  let inWipe = false;
+
   function load(path: string) {
-    if (pending.has(path)) return;
+    if (ready.has(path) || pending.has(path) || failed.has(path)) return;
     pending.add(path);
-    loader.load(path, (texture) => {
-      if (disposed) {
-        texture.dispose();
+    loader.load(
+      path,
+      (photo) => {
+        pending.delete(path);
+        if (!wanted.has(path)) {
+          photo.dispose();
+          return;
+        }
+        ready.set(path, photo);
+        refresh();
+      },
+      undefined,
+      () => {
+        pending.delete(path);
+        failed.add(path);
+        if (wanted.has(path)) refresh();
+      },
+    );
+  }
+
+  // Five negatives at most, even on a long reverse scrub. After a cut the
+  // outgoing pair yields its slots to the next photos in the travel direction.
+  function prepare(i: number, wiping: boolean) {
+    if (index === i && inWipe === wiping) return;
+    if (index !== i) reversing = i < index;
+    index = i;
+    inWipe = wiping;
+    wanted.clear();
+    if (index >= 0) {
+      const direction = reversing ? -1 : 1;
+      for (const offset of [
+        0,
+        wiping ? -1 : direction,
+        direction,
+        2 * direction,
+        -direction,
+        3 * direction,
+      ]) {
+        for (const panel of takes[i + offset]?.panels ?? []) {
+          if (wanted.size < 5) wanted.add(panel.src);
+        }
+      }
+    }
+    u.a.value = u.b.value = u.c.value = u.d.value = field;
+    for (const [src, image] of ready) {
+      if (wanted.has(src)) continue;
+      image.dispose();
+      ready.delete(src);
+    }
+    for (const path of wanted) load(path);
+  }
+
+  function bind(i: number, previous: boolean) {
+    const take = takes[i];
+    const [left, right] = take.panels;
+    const a = ready.get(left.src);
+    const b = right && ready.get(right.src);
+    if (!a && !b) return false;
+    const isPair = !!(a && b);
+    (previous ? u.c : u.a).value = (a ?? b)!;
+    (previous ? u.d : u.b).value = (b ?? a)!;
+    crop((previous ? u.C : u.A).value, a ? left : right!);
+    crop((previous ? u.D : u.B).value, b ? right! : left);
+    (previous ? u.previousPair : u.paired).value = Number(isPair);
+    (previous ? u.printB : u.printA).value = Number(take.effect === 'print');
+    return true;
+  }
+
+  return {
+    stage,
+    get opacity() {
+      return u.show.value;
+    },
+    get complete() {
+      return [...wanted].every((src) => ready.has(src) || failed.has(src));
+    },
+    update(t: number, aspect: number) {
+      u.show.value = 0;
+      if (t <= 0 || t >= 14.08) {
+        prepare(-1, false);
         return;
       }
-      ready.set(path, texture);
-      refresh();
-    });
-  }
-  function frame(i: number, clock: number, crop: Vector4) {
-    const [start, path, x, y, z] = takes[i];
-    const end = takes[i + 1]?.[0] ?? 14;
-    const f = Math.min(1, (clock - start) / (end - start));
-    crop.set(x, y, z, i % 2 === 0 ? f : 1 - f);
-    return ready.get(path);
-  }
-  return {
-    update(t: number, aspect: number) {
-      screen.visible = false;
-      if (t <= 0 || t > 14.1) return;
-      const i = Math.max(
-        0,
-        takes.findLastIndex(([at]) => at <= t),
-      );
-      const j = Math.max(0, i - 1);
-      for (let n = j; n < Math.min(i + 4, takes.length); n++) load(takes[n][1]);
-      const a = frame(i, t, u.cropA.value);
-      if (!a) return;
-      u.a.value = a;
-      u.b.value = frame(j, t, u.cropB.value) ?? a;
-      u.hand.value = i % 2;
-      u.aspect.value = aspect;
+      const i = cueIndex(takes, (take) => take.start <= t);
+      const take = takes[i];
+      const end = takes[i + 1]?.start ?? 14.08;
+      const dt = t - take.start;
+      const change =
+        i === 0 ? 1 : ease(0, Math.min(0.32, (end - take.start) * 0.32), dt);
+      const wiping = change < 1;
+      prepare(i, wiping);
+      const progress = unit(dt / (end - take.start));
+      const current = bind(i, false);
+      const previous = wiping && bind(i - 1, true);
+      if (!current && !previous) return;
       u.clock.value = t;
+      u.progress.value = progress;
+      u.aspect.value = aspect;
+      u.sketch.value = take.effect === 'sketch' ? progress : 1;
+      u.hand.value = i % 2 ? -1 : 1;
+      u.change.value = !current ? 0 : previous ? change : 1;
       u.show.value = ease(0.13, 0.58, t) * (1 - ease(13.27, 14.08, t));
-      u.change.value =
-        i === 0 ? 1 : ease(0, t < 4 ? 0.18 : 0.31, t - takes[i][0]);
-      screen.visible = u.show.value > 0.001;
-      return u.show.value === 1;
     },
     dispose() {
-      disposed = true;
-      for (const t of ready.values()) t.dispose();
+      prepare(-1, false);
       screen.geometry.dispose();
       screen.material.dispose();
     },

@@ -1,10 +1,19 @@
+import type { Moment } from '@/content/photos';
 import type { Chapter } from '@/content/film';
 import styles from './Film.module.css';
 
 // These are exposures of our own camera, including the portrait reblocking.
 // Only one source is requested. Once Three takes over, traversing the film
 // doesn't download stills behind the canvas.
-export function Title({ chapter, live }: { chapter: Chapter; live: boolean }) {
+export function Title({
+  chapter,
+  live,
+  still,
+}: {
+  chapter: Chapter;
+  live: boolean;
+  still: Moment | null;
+}) {
   const frame = '/film/frames/' + (live ? 'home' : chapter);
   return (
     <div className={styles.picture} aria-hidden="true">
@@ -24,9 +33,14 @@ export function Title({ chapter, live }: { chapter: Chapter; live: boolean }) {
               ? '(max-aspect-ratio: 23/25)'
               : '(max-aspect-ratio: 1/1)'
           }
-          srcSet={frame + '-portrait.webp'}
+          srcSet={still?.src ?? frame + '-portrait.webp'}
         />
-        <img src={frame + '.webp'} fetchPriority="high" alt="" />
+        <img
+          src={still?.src ?? frame + '.webp'}
+          style={still ? { objectPosition: still.focus } : undefined}
+          fetchPriority="high"
+          alt=""
+        />
       </picture>
       <canvas />
     </div>

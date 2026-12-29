@@ -1,11 +1,11 @@
 # Tyler Xiao Personal Website
 
-Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind CSS v4. The 35.81-second film opens at `/`. The interactive Studio Bench and its archive remain at `/bench`.
+Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind CSS v4. The 35.81-second cut of _In Motion_ opens at `/`. The 72-second cut is at `/extended`. The interactive Studio Bench and its archive remain at `/bench`.
 
 ## Watching and exploring
 
 - Scroll or swipe in either direction, drag the timeline or choose **Play film**. Scrolling during playback takes control. Opening a panel or hiding the tab pauses the film.
-- **Play film** starts picture and audio together. The speaker icon toggles mute. The navigation fades during playback and returns on pointer movement or pause.
+- The score starts off. Select **Sound off** to enable it, then choose **Play film**. While playing, the same control mutes or restores the music. If the audio device rejects playback or its clock stops, the film continues silently. Use the speaker icon to retry. During live playback the navigation fades and returns on pointer movement or pause.
 - Use **Chapters** for a direct jump. Each chapter has a button for its project, story, writing or contact links. The top navigation also opens the project, writing and contact lists on desktop.
 - Space plays or pauses while viewing the film. Left and right change chapters. Home and End go to the beginning and end. On the timeline the arrow keys seek one second, or five with Shift. Tab reaches the chapter shortcut first. Escape closes a panel.
 - Link to `/#profile`, `/#work`, `/#experience`, `/#signals`, `/#writing`, `/#posts` or `/#contact`. The earlier `/#history` link forwards to `/bench#history` and preserves the query string.
@@ -13,28 +13,32 @@ Tyler’s portfolio runs on Node 24, Next.js 16, React 19, Three.js and Tailwind
 ## Main Routes
 
 - `/` — Portfolio film
+- `/extended` — The same chapters on the original 72-second clock
 - `/bench` — Studio Bench with Profile, Work, Signals and History
 - `/orbital` — previous orbital homepage
 - `/concept` — internal comparison board with four design directions
 - `/blog`
 - `/blog/[slug]`
-- `/journey` — San Francisco, Founders, Good Eats and Moments. Swipe, use arrows, or click a thumbnail. Choose the main photo to see it uncropped.
+- `/journey` and `/photos` — San Francisco, People, Good Eats and Moments. Swipe, use the arrow keys or click a thumbnail. Tap the print to see the whole photograph. Play or scrub the 2.15-second sketch. A fragment such as `/photos#aurora` opens that print.
+- `/journey/play` — the earlier interactive story, linked from the Origins chapter
 - `/past-experience` — extended timeline and project archive
 - `/schedule-a-call` — Calendly booking page
 - `/terminal` — terminal-era homepage
 
 ## Editing the film
 
-The gallery and opening montage share the photo paths in [content/photos.ts](./content/photos.ts). The `takes` list sets cut times, focus and framing. [montage.ts](./components/film/scene/montage.ts) draws the halftone print and the beveled metal wipes, which run sideways on wide screens and vertically on tall ones. At the reveal, `floorLevel` in `camera.ts` places the black floor that reflects the name. The edit in [camera.ts](./components/film/scene/camera.ts) retimes the existing dolly for the shorter cut.
+The gallery and opening montage share the photo paths in [content/photos.ts](./content/photos.ts). Each entry in `takes` gives the start time, one or two panels and an optional effect. Each print has a horizontal and vertical focus (0–1 from the top left), zoom and optional minimum width. Paired panels sit side by side on a wide screen and stack on a phone. Use `sketch` on holds of at least a second, `print` for a halftone treatment or omit the effect for a color photo. The twenty-six photographs each appear once in the opening and once in the gallery. The final group portrait fades back into the X by 14.08 seconds.
+
+[montage.ts](./components/film/scene/montage.ts) uses [the same shader as the gallery](./components/film/scene/pencil.ts) to derive contours and crosshatching from each photo and reveal its colors under a moving band of ink. The lines follow the image when the viewer scrubs backward. The renderer keeps at most five montage textures and releases them after the opening. At the reveal, `floorLevel` in [camera.ts](./components/film/scene/camera.ts) places the black floor that reflects the name.
 
 [`content/film.ts`](./content/film.ts) assembles eight ordered chapters on the server. Each `start` sets the active chapter. Each `cue` is a composed frame for direct navigation and for the static edition. Keep the cue inside the chapter. `validateFilm` rejects missing chapters, broken ordering, unsafe link schemes and invalid local paths.
 
 - Use `projectData`, `experienceData`, confirmed `journeyData` and `siteData` for the catalog, photos, experience and contacts. The `inserts` array places supporting stills independently of the order of links.
 - Writing comes from `getAllPostMeta()` in [`lib/blog.ts`](./lib/blog.ts). The top level of `content/blog/` is public. Keep drafts outside that directory. The writing panel uses a tested excerpt from the published Introduction. X posts are three curated public links with editorial titles. There is no embed or live feed.
 - [`scene/letters.ts`](./components/film/scene/letters.ts) builds the nine beveled meshes. [`scene/camera.ts`](./components/film/scene/camera.ts) defines the continuous camera path in seconds and the two-line portrait reveal. `emulsion.ts` places real captures on letter faces, `alloy.ts` shades their surfaces and `light.ts` attaches glints to the castings.
-- [`useFilm.ts`](./components/film/useFilm.ts) keeps native scroll, captions, the range input and the optional score on one clock. `public/film/campus.mp4` is a silent, reversible video texture on the X with `campus.jpg` as its poster. Playback uses Tyler’s supplied recording of Michael Giacchino’s Marvel Studios Fanfare in `public/film/fanfare.mp3`. The camera pulls back at 28.5 seconds.
+- [`useFilm.ts`](./components/film/useFilm.ts) keeps native scroll, captions, the range input and the optional score on one clock. `public/film/campus.mp4` is a silent, reversible video texture on the X with `campus.jpg` as its poster. The only music source is Tyler’s 72-second `public/film/in-motion.mp3`. Run `node scripts/cut-score.mjs` with FFmpeg to regenerate `in-motion-short.mp3`. The shorter edit crossfades two passages from that recording. Its 28.5-second accent matches the 60.7-second accent in the full cut. [The two clocks](./content/cuts.ts) visit the same camera marks and reuse the same posters. Both cuts begin silently and fetch audio only on request.
 - The first screen is HTML over one responsive WebP. WebGL2 loads separately and develops textures near the playhead. The drawing buffer is capped at 2.7 million pixels on desktop and 1.35 million on small screens. Resolution adapts while moving and returns on pause. An idle or hidden page stops drawing.
-- Reduced motion and data saver skip the renderer. Missing WebGL2, context loss or a failed primary texture leave the same controls over chapter stills. With JavaScript disabled, [`PortfolioList`](./components/film/PortfolioList.tsx) serves the complete linked index.
+- Reduced motion, missing WebGL2, context loss or a failed primary texture leave the same controls over a few stationary opening photos and chapter stills. Data saver skips the opening photos as well. With JavaScript disabled, [`PortfolioList`](./components/film/PortfolioList.tsx) serves the complete linked index.
 
 Run `node scripts/film-card.mjs` after changing the opening still to regenerate the 1200 × 630 social card. The frame capture command also rebuilds it.
 
@@ -54,7 +58,7 @@ Most shared visual decisions flow through [`app/globals.css`](./app/globals.css)
 
 ### Journey assets
 
-The live gallery uses `content/photos.ts`. The eight new WebPs in `public/journey/` preserve the uploaded framing and omit EXIF. Use the focus field to position the crop. The full-photo view fits the entire original composition. Older stills, clips and project links remain available to the portfolio panels.
+The live gallery uses `content/photos.ts`. The 21 WebPs in `public/journey/` include eight earlier images and thirteen new prints. They preserve the aspect ratios and omit camera metadata. Five existing JPEGs complete the roll. Use the focus field to position the crop. The full-photo view fits the entire original composition. Older stills, clips and project links remain available to the portfolio panels.
 
 ## Local Development
 
@@ -71,7 +75,14 @@ The opening frame waits for interaction before requesting WebGL and the photo te
 
 ## Launch recording
 
-Run `npm run film:record` against a running production server with Chromium and FFmpeg installed. It scrubs the actual timeline, opens the project list featuring both UCLA games, moves through the gallery and encodes the result with the same supplied fanfare as the site. The local MP4 is ignored by Git. The Film review workflow can also produce a downloadable 14-day artifact on demand. Nothing posts to social media.
+Start a production server with Chromium and FFmpeg installed. Set `FILM_ORIGIN` if the site runs somewhere other than `http://localhost:3000`.
+
+- `npm run film:record` creates `Tyler-Xiao-Demo.mp4` at 1440 × 900. The demo caps timeline scrubbing at 1.3×, cuts to Projects, scrolls 340 pixels over 1.625 seconds, visits Journey and returns to the campus pullback.
+- `npm run film:record -- --trailer` creates `Tyler-Xiao-Trailer.mp4` at 1920 × 1080. It captures the complete centered playback at 24 fps without the website controls.
+
+- `npm run film:record -- --phone` creates the 780 × 1688 portrait cut.
+
+All three exports include Tyler’s short edit, record 859 frames at 24 fps, and undergo a full FFmpeg decode. Set `FILM_EXPORT_DIR` to choose a destination and `FILM_KEEP_FRAMES=1` to keep the intermediate frames. The on-demand Film review action also receives the demo under its existing `Tyler-Xiao-Twitter.mp4` name. The recorder does not post to social media.
 
 ## Scripts
 
@@ -94,12 +105,14 @@ Run `npm run check` and `npm run build`. For the browser checks, start the site 
 ```bash
 npm run film:check
 npm run film:check -- --full
+npx playwright install webkit
+npm run film:check -- --webkit
 npm run film:frames
 ```
 
-The checks cover scroll and touch reversal, keyboard and focus, chapter links, axe accessibility audits, audio controls, campus pixels, media failures, idle rendering and fallback modes. `--full` adds a real-time screening with the preview track, checks the chapter order and monitors drift. No external link is followed.
+The checks cover scroll and touch reversal, keyboard and focus, chapter links, axe accessibility audits, audio controls, campus pixels, media failures, idle rendering and fallback modes. `--full` plays both cuts in real time, checks the chapter order and monitors audio drift. `--webkit` tests a touch-enabled iPhone 13 viewport in Playwright WebKit. A physical Safari check is still useful for hardware-specific audio routing. No external link is followed.
 
-After a visual edit, `film:frames` reprints `public/film/frames/` using the live camera at every cue. It writes desktop and portrait WebPs after both passes succeed. Review both orientations, including reduced motion, then run the checks again. The production build also runs the existing Bench history generator, which may update the provisional history entry in a Git checkout.
+After a visual edit, `film:frames` reprints `public/film/frames/` using the live camera at every cue. It writes desktop and portrait WebPs after both passes succeed. Review both orientations, including reduced motion, then run the checks again. Vercel builds also run the Bench history generator.
 
 ### Bench A/B measurements
 

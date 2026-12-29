@@ -2,7 +2,7 @@
 
 import { createPortal } from 'react-dom';
 import { closeBenchJourney } from '../concept/bench/benchStore';
-import { Journey } from './Journey';
+import { Gallery } from '../film/photos/Gallery';
 
 import styles from './Journey.module.css';
 
@@ -50,7 +50,11 @@ function mountOverlay(element: HTMLDivElement | null) {
   }
 
   const trapTab = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || !element.isConnected) {
+    if (
+      event.key !== 'Tab' ||
+      !element.isConnected ||
+      element.querySelector('dialog[open]')
+    ) {
       return;
     }
 
@@ -103,7 +107,7 @@ function mountOverlay(element: HTMLDivElement | null) {
 }
 
 /**
- * The Bench's full-viewport journey surface: the same <Journey /> the direct
+ * The Bench's full-viewport journey surface: the same <Gallery /> the direct
  * /journey route renders, portalled to <body> because the bench shell clips
  * overflow. Its opaque surface keeps pointer events away from the bench.
  */
@@ -117,7 +121,7 @@ export function JourneyOverlay() {
       role="dialog"
       tabIndex={-1}
     >
-      <Journey onExit={closeBenchJourney} />
+      <Gallery onExit={closeBenchJourney} />
     </div>,
     document.body,
   );

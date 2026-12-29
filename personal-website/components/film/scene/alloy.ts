@@ -1,3 +1,4 @@
+import { pencil } from './pencil.ts';
 import {
   DataTexture,
   LinearFilter,
@@ -101,6 +102,9 @@ const vec3 ruby=vec3(1.,.105,.055);
 export const fragment = /*glsl*/ `
 ${common}
 uniform sampler2D plate;
+uniform sampler2D subtitle;
+uniform float sketch;
+uniform vec4 printWindow;
 uniform sampler2D campus;
 
 uniform float axis;
@@ -115,6 +119,8 @@ varying vec3 local;
 varying vec3 world;
 varying vec3 direction;
 varying vec2 surface;
+
+${pencil}
 
 vec3 grade(vec3 c) {
   float l=dot(c,vec3(.24,.66,.10));
@@ -154,6 +160,15 @@ vec3 rushes(vec2 uv) {
     graded=mix(graded,luma*split*1.22,.32*tint);
     graded*=1.-.27*smoothstep(15.,42.,length(p))*tint;
   }
+  if(crossing>.5 && seconds>50. && seconds<56.7){
+    vec4 caption=texture2D(subtitle,(p+vec2(0.,5.))/vec2(32.,16.)+.5);
+    float opacity=smoothstep(50.,51.9,seconds)*(1.-smoothstep(55.,56.7,seconds));
+    graded=mix(graded,caption.rgb,caption.a*opacity);
+  }
+  if(sketch < .8) {
+    vec2 frame=clamp((p-printWindow.xy)/printWindow.zw+.5,0.,1.);
+    graded=pencil(plate,.5+p/plateSize,frame,graded,sketch);
+  }
   return graded;
 }
 
@@ -166,8 +181,8 @@ vec3 steel(vec3 r, vec3 v, float grain, float scuff) {
   float falloff=world.y*.018+sin(w)*.53;
   float strip=r.x*.83+r.y*.59+falloff+scuff*.038+depth*.074;
   float edge=r.z*.41+world.y*.013-r.x*.48-sin(w*.75)*.7;
-  vec3 light=vec3(.11,.049,.042);
-  light+=pearl*(.57*glow(strip-.52,.42)+1.21*glow(strip-.52,.12));
+  vec3 light=vec3(.073,.055,.064);
+  light+=vec3(.68,.84,1.)*(.57*glow(strip-.52,.42)+1.21*glow(strip-.52,.12));
   light+=vec3(.9,.97,1.)*(.86*glow(strip+.85,.27)+.89*glow(strip+.76,.055));
   light+=ruby*(1.34*glow(edge-.37,.11)+.64*glow(edge-.38,.32));
   light+=vec3(.93,.96,1.)*.68*glow(edge+.91,.13);
@@ -176,7 +191,7 @@ vec3 steel(vec3 r, vec3 v, float grain, float scuff) {
   light*=occlusion;
   light+=pearl*.18*glow(depth-9.2,.095)*side;
   light+=vec3(1.,.86,.69)*.58*glow(depth-10.,.14)*side;
-  light+=vec3(.44,.19,.14)*pow(1.-abs(dot(v,direction)),4.);
+  light+=vec3(.37,.23,.19)*pow(1.-abs(dot(v,direction)),4.);
   light*=.95+.17*grain+.34*scuff;
   return light;
 }
@@ -189,7 +204,7 @@ vec3 silver(float scratch, float grain) {
   b+=.25*glow(y-.48,.09)+.13*glow(y-.97,.04);
   b-=.29*glow(y+.16,.22);
   b+=.31*glow(y+.7,.33);
-  vec3 chrome=vec3(.092,.07,.065)+b*mix(vec3(.87,.82,.8),vec3(1.,.98,.96),smoothstep(.2,.85,y));
+  vec3 chrome=vec3(.078,.066,.076)+b*mix(vec3(.81,.834,.89),vec3(1.,.99,.98),smoothstep(.2,.85,y));
   chrome+=ruby*.66*glow(y+.91,.17);
   float key=world.x*.0036+sin(seconds*.46)*.3+local.y*.005;
   chrome*=.66+.57*glow(key+.92,.34)+.51*glow(key-.44,.25);
@@ -268,7 +283,7 @@ void main(){
   float drop=horizon-.52-p.y;
   float under=lacquer*smoothstep(0.,.005,drop);
   vec2 wall=vec2(p.x,p.y+2.*drop*under);
-  vec3 cyclorama=mix(vec3(.096,.003,.01),vec3(.75,.022,.042),glow(length(wall*vec2(.71,1.18)),.51));
+  vec3 cyclorama=mix(vec3(.064,.004,.013),vec3(.74,.047,.045),glow(length(wall*vec2(.71,1.18)),.51));
   cyclorama+=vec3(.18,.015,.012)*cloud*glow(wall.y-.055,.19);
   cyclorama*=mix(1.,.1+.42*exp(-7.*max(0.,drop)),under);
   cyclorama+=vec3(1.,.2,.08)*.34*lacquer*glow(drop,.0028)*glow(st.x-.5,.24);

@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
-import { Film } from '@/components/film/Film';
-import { PortfolioList } from '@/components/film/PortfolioList';
-import { composeFilm, runtime as duration } from '@/content/film';
-import { getAllPostMeta } from '@/lib/blog';
+import { Screening } from '@/components/film/Screening';
+import { short } from '@/content/cuts';
 
-const title = 'Tyler Xiao';
+const title = 'Tyler Xiao — In Motion';
 const description =
   'Play UCLA Simulator and UCLA Krillion, see my other projects, and scroll through my photos in 3D.';
 const url = 'https://www.tylerx.dev/';
@@ -12,7 +10,7 @@ const poster = {
   url: new URL('film/tyler-xiao.jpg', url).href,
   width: 1200,
   height: 630,
-  alt: 'Tyler Xiao beside a red metal X filled with photos of friends, San Francisco and UCLA.',
+  alt: 'Tyler Xiao beside a beveled metal X filled with photos of San Francisco and UCLA.',
 };
 
 export const metadata: Metadata = {
@@ -21,7 +19,7 @@ export const metadata: Metadata = {
   alternates: { canonical: url },
   openGraph: {
     type: 'website',
-    siteName: title,
+    siteName: 'Tyler Xiao',
     url,
     title,
     description,
@@ -36,12 +34,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function Home() {
-  const scenes = composeFilm(await getAllPostMeta());
-  return (
-    <>
-      <Film scenes={scenes} duration={duration} />
-      <PortfolioList scenes={scenes} />
-    </>
-  );
+export default function Home() {
+  return <Screening duration={short} />;
 }

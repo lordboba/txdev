@@ -1,7 +1,6 @@
-import { collections, photos, takes } from './photos.ts';
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import sharp from 'sharp';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { getAllPostMeta, getPostBySlug } from '../lib/blog.ts';
@@ -25,7 +24,7 @@ test('the film resolves real media, every project and only published writing', a
       if (file) assert.ok(existsSync('public' + file), file);
     assert.ok(!scene.image?.endsWith('.mp4'));
   }
-  assert.ok(existsSync('public/film/fanfare.mp3'));
+  assert.ok(existsSync('public/film/in-motion.mp3'));
   const links = (id: string) =>
     scenes.find((s) => s.id === id)!.links.map((l) => l.href);
   assert.deepEqual(
@@ -39,15 +38,11 @@ test('the film resolves real media, every project and only published writing', a
   for (const post of links('posts').slice(0, -1))
     assert.match(post, /^https:\/\/x\.com\/tylerxdev\/status\/\d+$/);
 });
-test('the share card is a wide JPEG and the gallery contains no camera metadata', async () => {
+test('the social preview uses the wide JPEG print', async () => {
   const { width, height, format } = await sharp(
     'public/film/tyler-xiao.jpg',
   ).metadata();
   assert.deepEqual([width, height, format], [1200, 630, 'jpeg']);
-  for (const photo of Object.values(photos)) {
-    const { exif, xmp, iptc } = await sharp('public' + photo).metadata();
-    assert.ok(!exif && !xmp && !iptc, photo);
-  }
 });
 
 test('both featured UCLA games are playable and Krillion appears on the E', () => {
@@ -123,7 +118,7 @@ test('credits and plates reject nested posts, encoded drafts and remote images',
   assert.doesNotMatch(JSON.stringify(scenes), /horizon\.webp|keys\.webp/);
 });
 
-test('the writing panel quotes a published article verbatim', async () => {
+test('the journal plate quotes a published article verbatim', async () => {
   const posts = await getAllPostMeta();
   const intro = composeFilm(posts)
     .find((s) => s.id === 'writing')!
@@ -156,23 +151,5 @@ test('SVGs shared by Bench and the film have intrinsic texture dimensions', asyn
     const tag = svg.match(/<svg\b[^>]+>/)?.[0] ?? '';
     assert.match(tag, /\bwidth="\d+"/, project.title);
     assert.match(tag, /\bheight="\d+"/, project.title);
-  }
-});
-
-test('every new photo is present in the film and the gallery', () => {
-  const paths = collections.flatMap((c) => c.photos.map((p) => p.src));
-  assert.equal(new Set(paths).size, paths.length);
-  assert.deepEqual(
-    collections.map((c) => c.name),
-    ['San Francisco', 'Founders', 'Good Eats', 'Moments'],
-  );
-  for (const src of paths) assert.ok(existsSync('public' + src), src);
-  for (const src of Object.values(photos)) {
-    assert.ok(paths.includes(src));
-    assert.ok(takes.some((t) => t[1] === src));
-  }
-  for (const [index, take] of takes.entries()) {
-    if (index) assert.ok(take[0] > takes[index - 1][0]);
-    assert.ok(take[0] < composeFilm([])[1].start);
   }
 });

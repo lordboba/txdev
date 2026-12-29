@@ -42,5 +42,5 @@ yarn-error.log*
 next-env.d.ts
 .superpowers/
 
-# Generated launch video
-/Tyler-Xiao-Twitter.mp4
+# Locally recorded films
+/Tyler-Xiao-*.mp4
