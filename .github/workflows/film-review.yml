@@ -11,6 +11,11 @@ concurrency:
 
 jobs:
   walkthrough:
+    # Run on separate machines so the two WebGL sessions don't compete for CPU.
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [record, check]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     defaults:
@@ -37,22 +42,28 @@ jobs:
           restore-keys: |
             film-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json') }}-
       - name: Build and start the site
+        env:
+          TASK: ${{ matrix.task }}
         run: |
+          # Only recording needs FFmpeg. Install it while Next builds.
+          if [[ "$TASK" == record ]] && ! command -v ffmpeg; then
+            (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg) &
+            encoder_pid=$!
+          fi
           npm run build
+          if [[ -n "${encoder_pid:-}" ]]; then
+            wait "$encoder_pid"
+          fi
           npm run start -- -H 127.0.0.1 > "$RUNNER_TEMP/server.log" 2>&1 &
           curl --retry 10 --retry-connrefused -fsS "$FILM_ORIGIN" -o /dev/null
-      - name: Install video encoder if needed
-        run: |
-          if ! command -v ffmpeg; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
       - name: Render walkthrough with the release soundtrack
+        if: matrix.task == 'record'
         run: |
           npm run film:record
           ffprobe -v error -show_entries stream=codec_name,width,height,duration -of compact Tyler-Xiao-Twitter.mp4
           ffmpeg -v error -xerror -i Tyler-Xiao-Twitter.mp4 -f null -
       - uses: actions/upload-artifact@v4
+        if: matrix.task == 'record'
         with:
           name: Twitter-walkthrough
           path: personal-website/Tyler-Xiao-Twitter.mp4
@@ -60,4 +71,5 @@ jobs:
           retention-days: 14
           compression-level: 0
       - name: Check playback, fallbacks, touch and accessibility
+        if: matrix.task == 'check'
         run: npm run film:check
