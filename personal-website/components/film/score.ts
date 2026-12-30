@@ -34,7 +34,12 @@ export function soundtrack(
   function align(time: number, now: number) {
     if (aligned || audio.readyState < audio.HAVE_METADATA) return;
     try {
-      if (Math.abs(audio.currentTime - time) > 0.085) audio.currentTime = time;
+      // WebKit can deliver "playing" before AAC output starts. Seeking into
+      // the first beat here can stall its decoder. For a normal startup let
+      // the picture follow the audio clock as soon as it begins to advance.
+      const opening = time < 0.4 && audio.currentTime < 0.4;
+      if (!opening && Math.abs(audio.currentTime - time) > 0.085)
+        audio.currentTime = time;
       lastTime = audio.currentTime;
       lastAdvance = now;
       aligned = true;

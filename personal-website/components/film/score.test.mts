@@ -74,6 +74,31 @@ test('a cold tap reaches play in the gesture and defers seeking until metadata',
   assert.deepEqual(errors, []);
 });
 
+test('a cold AAC start keeps the first beat while WebKit primes its clock', async () => {
+  const { audio, music, errors } = mount();
+  audio.muted = false;
+  await music.play(0);
+  const now = performance.now();
+  audio.readyState = 3;
+  // The first playing event can arrive well before the clock advances.
+  music.position(0.21, now + 210);
+  assert.deepEqual(audio.seeks, []);
+  audio.counter = 0.05;
+  assert.equal(music.position(0.26, now + 260), 0.05);
+  audio.counter = 0.48;
+  assert.equal(music.position(0.48, now + 690), 0.48);
+  assert.deepEqual(audio.seeks, []);
+  assert.deepEqual(errors, []);
+});
+
+test('a genuinely late first buffer still joins the running picture', async () => {
+  const { audio, music } = mount();
+  await music.play(0);
+  audio.readyState = 3;
+  music.position(1.2, performance.now() + 1200);
+  assert.deepEqual(audio.seeks, [1.2]);
+});
+
 test('an output rejection keeps the visual clock running and allows a retry', async () => {
   const { audio, music, errors, life } = mount();
   const play = audio.play.bind(audio);
