@@ -119,12 +119,31 @@ test('an output rejection keeps the visual clock running and allows a retry', as
   assert.equal(errors.length, 1);
 });
 
+test('slow audio output joins the picture once and still detects a later stall', async () => {
+  const { audio, music, errors } = mount();
+  audio.readyState = 3;
+  audio.muted = false;
+  await music.play(0);
+  const now = performance.now();
+  assert.equal(music.position(1.4, now + 1400), 1.4);
+  assert.equal(audio.muted, false);
+  audio.counter = 0.01;
+  assert.equal(music.position(1.5, now + 1500), 1.5);
+  assert.deepEqual(audio.seeks, [0, 1.5]);
+  audio.counter = 1.6;
+  assert.equal(music.position(1.6, now + 1600), 1.6);
+  assert.deepEqual(errors, []);
+  assert.equal(music.position(2.4, now + 2400), 2.4);
+  assert.equal(errors.length, 1);
+  assert.ok(audio.muted && audio.paused);
+});
+
 test('a stalled or indefinitely loading decoder cannot freeze the dolly', async () => {
   for (const readyState of [0, 3]) {
     const { audio, music, errors } = mount();
     audio.readyState = readyState;
     await music.play(0);
-    const elapsed = readyState ? 800 : 6500;
+    const elapsed = readyState ? 3100 : 6500;
     assert.equal(
       music.position(elapsed / 1000, performance.now() + elapsed),
       elapsed / 1000,

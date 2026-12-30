@@ -7,9 +7,11 @@ export function soundtrack(
   unavailable: () => void,
 ) {
   audio.muted = true;
+  const startupTolerance = 0.4;
   let request = 0;
   let active = false;
   let aligned = false;
+  let starting = false;
   let lastTime = 0;
   let lastAdvance = 0;
 
@@ -34,10 +36,10 @@ export function soundtrack(
   function align(time: number, now: number) {
     if (aligned || audio.readyState < audio.HAVE_METADATA) return;
     try {
-      // WebKit can deliver "playing" before AAC output starts. Seeking into
-      // the first beat here can stall its decoder. For a normal startup let
-      // the picture follow the audio clock as soon as it begins to advance.
-      const opening = time < 0.4 && audio.currentTime < 0.4;
+      // WebKit can deliver "playing" before AAC output starts. Keep the
+      // first beat intact and follow the clock once it starts advancing.
+      const opening =
+        time < startupTolerance && audio.currentTime < startupTolerance;
       if (!opening && Math.abs(audio.currentTime - time) > 0.085)
         audio.currentTime = time;
       lastTime = audio.currentTime;
@@ -53,6 +55,7 @@ export function soundtrack(
     const token = ++request;
     active = true;
     aligned = false;
+    starting = true;
     lastAdvance = start;
     try {
       if (!audio.hasAttribute('src')) audio.src = path;
@@ -80,8 +83,17 @@ export function soundtrack(
     else if (lastTime !== audio.currentTime) {
       lastAdvance = now;
       lastTime = audio.currentTime;
+      // An output device can take longer to wake than to decode the file.
+      // Catch up once on first output, without rewinding the running picture.
+      const lateStart = starting && time - lastTime > startupTolerance;
+      starting = false;
+      if (lateStart) {
+        aligned = false;
+        align(time, now);
+        return time;
+      }
       if (Math.abs(time - lastTime) > 0.085) return lastTime;
-    } else if (now - lastAdvance > 750) failed();
+    } else if (now - lastAdvance > (starting ? 3000 : 750)) failed();
     return time;
   }
 
