@@ -99,6 +99,23 @@ test('a genuinely late first buffer still joins the running picture', async () =
   assert.deepEqual(audio.seeks, [1.2]);
 });
 
+test('seek rounding does not end the grace period before audio arrives', async () => {
+  const { audio, music, errors } = mount();
+  await music.play(0);
+  const now = performance.now();
+  audio.readyState = 3;
+  music.position(0.5374, now + 537);
+  audio.counter = 0.537;
+  music.position(0.56, now + 560);
+  audio.counter = 0.538;
+  music.position(0.58, now + 580);
+  music.position(1.45, now + 1450);
+  assert.deepEqual(errors, []);
+  audio.counter = 0.59;
+  assert.equal(music.position(1.5, now + 1500), 1.5);
+  assert.deepEqual(audio.seeks, [0.5374, 1.5]);
+});
+
 test('an output rejection keeps the visual clock running and allows a retry', async () => {
   const { audio, music, errors, life } = mount();
   const play = audio.play.bind(audio);
@@ -127,7 +144,7 @@ test('slow audio output joins the picture once and still detects a later stall',
   const now = performance.now();
   assert.equal(music.position(1.4, now + 1400), 1.4);
   assert.equal(audio.muted, false);
-  audio.counter = 0.01;
+  audio.counter = 0.05;
   assert.equal(music.position(1.5, now + 1500), 1.5);
   assert.deepEqual(audio.seeks, [0, 1.5]);
   audio.counter = 1.6;

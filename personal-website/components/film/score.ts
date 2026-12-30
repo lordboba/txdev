@@ -38,11 +38,11 @@ export function soundtrack(
     try {
       // WebKit can deliver "playing" before AAC output starts. Keep the
       // first beat intact and follow the clock once it starts advancing.
-      const opening =
-        time < startupTolerance && audio.currentTime < startupTolerance;
-      if (!opening && Math.abs(audio.currentTime - time) > 0.085)
-        audio.currentTime = time;
-      lastTime = audio.currentTime;
+      const current = audio.currentTime;
+      const opening = time < startupTolerance && current < startupTolerance;
+      const seek = !opening && Math.abs(current - time) > 0.085;
+      if (seek) audio.currentTime = time;
+      lastTime = seek ? time : current;
       lastAdvance = now;
       aligned = true;
     } catch {
@@ -79,10 +79,16 @@ export function soundtrack(
       if (now - lastAdvance > 6000) failed();
       return time;
     }
-    if (!aligned) align(time, now);
-    else if (lastTime !== audio.currentTime) {
+    if (!aligned) {
+      align(time, now);
+      return time;
+    }
+    // A completed seek can be rounded to a different timestamp. Wait for
+    // one AAC frame of forward movement before treating it as playback.
+    const current = audio.currentTime;
+    if (current - lastTime > (starting ? 0.025 : 0)) {
       lastAdvance = now;
-      lastTime = audio.currentTime;
+      lastTime = current;
       // An output device can take longer to wake than to decode the file.
       // Catch up once on first output, without rewinding the running picture.
       const lateStart = starting && time - lastTime > startupTolerance;
