@@ -22,6 +22,7 @@ import {
 const scenes = composeFilm(await getAllPostMeta());
 const cue = (id) => scenes.find((scene) => scene.id === id).cue;
 const score = scorePath(runtime);
+const isAudio = (url) => /\.(mp3|m4a)$/i.test(url);
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const iphone = process.argv.includes('--webkit');
 const browser = iphone
@@ -161,7 +162,7 @@ async function mobilePlay(page, requests) {
   );
   await page.waitForSelector('canvas[data-ready]');
   await page.waitForSelector('[data-live][data-playing][data-idle]');
-  assert.ok(!requests.some((url) => url.endsWith('.mp3')));
+  assert.ok(!requests.some(isAudio));
   assert.ok(await page.locator('audio').evaluate((a) => a.paused && a.muted));
   await pause();
   await settle(page);
@@ -433,7 +434,7 @@ async function transport(page, requests) {
   assert.equal(await page.evaluate(() => window.glRequests), 1);
   assert.equal(await position(page), 0);
   await still(page);
-  assert.ok(!requests.some((url) => /\.mp[34]$/.test(url)));
+  assert.ok(!requests.some((url) => url.endsWith('.mp4') || isAudio(url)));
   assert.equal(
     await page
       .locator('audio')
@@ -445,7 +446,7 @@ async function transport(page, requests) {
     () => document.querySelector('input').valueAsNumber > 0.45,
   );
   assert.equal(await page.evaluate(() => window.flyover.muted), true);
-  assert.ok(!requests.some((url) => url.endsWith('.mp3')));
+  assert.ok(!requests.some(isAudio));
   await clickControl('Pause');
   await settle(page);
   await still(page);
@@ -844,8 +845,7 @@ async function dataSaver(page, requests) {
   assert.equal(await page.evaluate(() => window.glRequests), 0);
   assert.ok(
     !requests.some(
-      (s) =>
-        s.endsWith('.mp4') || s.endsWith('.mp3') || s.startsWith('/journey/'),
+      (s) => s.endsWith('.mp4') || isAudio(s) || s.startsWith('/journey/'),
     ),
   );
 }
@@ -1029,7 +1029,10 @@ async function screening(page, requests, duration = runtime) {
     };
   }, duration);
   console.log(result);
-  assert.ok(requests.includes(scorePath(duration)));
+  assert.deepEqual(
+    [...new Set(requests.filter(isAudio))],
+    [scorePath(duration)],
+  );
   assert.ok(
     result.elapsed > duration * 1000 - 1500 &&
       result.elapsed < duration * 1000 + 9000,

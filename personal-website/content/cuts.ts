@@ -31,9 +31,7 @@ const marks = [
 ] as const;
 
 export function scorePath(duration: Duration) {
-  return duration === short
-    ? '/film/in-motion-short.mp3'
-    : '/film/in-motion.mp3';
+  return duration === short ? '/film/handoff.m4a' : '/film/in-motion.mp3';
 }
 
 export function atMark(mark: number, duration: Duration) {

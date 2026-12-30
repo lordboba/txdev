@@ -267,12 +267,13 @@ function encode() {
     '-v', 'error', '-nostdin',
     '-framerate', String(fps), '-i', join(folder, '%04d.jpg'),
     '-i', 'public' + scorePath(short),
-    '-map', '0:v', '-map', '1:a', '-map_metadata', '-1',
+    '-map', '0:v:0', '-map', '1:a:0', '-map_metadata', '-1',
     '-vf', 'scale=in_range=full:out_range=limited:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '16',
     '-maxrate', '6600k', '-bufsize', '9000k',
-    '-c:a', 'aac', '-b:a', '192k',
+    // Preserve the supplied AAC packets, priming and 44.1 kHz edit list.
+    '-c:a', 'copy', '-movie_timescale', '44100',
     '-movflags', '+faststart', file,
   ]);
   const { streams } = JSON.parse(
@@ -294,7 +295,32 @@ function encode() {
   assert.equal(a.codec_name, 'aac');
   assert.ok(Math.abs(Number(a.duration) - Number(v.duration)) < 1 / fps);
   assert.equal(a.channels, 2);
-  assert.equal(Number(a.sample_rate), 48_000);
+  assert.equal(Number(a.sample_rate), 44_100);
+  // Pin the recording in both handoff videos independently of the site path.
+  const audioHash = execFileSync(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-nostdin',
+      '-i',
+      file,
+      '-map',
+      '0:a:0',
+      '-c:a',
+      'copy',
+      '-f',
+      'hash',
+      '-hash',
+      'sha256',
+      '-',
+    ],
+    { encoding: 'utf8' },
+  ).trim();
+  assert.equal(
+    audioHash,
+    'SHA256=944889a998a33cfd5fc7545d28ed5bd2303b06b340289c817909109ebbb60e4b',
+  );
   assert.equal(v.pix_fmt, 'yuv420p');
   assert.ok(Math.abs(Number(a.duration) - short) < 1 / fps);
   // A complete decode catches truncated frames or malformed streams before

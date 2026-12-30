@@ -409,7 +409,7 @@ export function Film({
             onClick={toggleSound}
             aria-pressed={sound}
             aria-label={sound ? 'Sound on' : 'Sound off'}
-            title={sound ? 'Mute soundtrack' : 'Enable original soundtrack'}
+            title={sound ? 'Mute soundtrack' : 'Enable soundtrack'}
           >
             <svg
               className={styles.wave}

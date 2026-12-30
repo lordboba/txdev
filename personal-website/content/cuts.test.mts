@@ -8,7 +8,8 @@ import {
   scorePath,
   short,
 } from './cuts.ts';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 
 for (const cut of [short, extended] as const) {
   test(
@@ -45,5 +46,20 @@ for (const cut of [short, extended] as const) {
 test('the music impact coincides with the pullback in both edits', () => {
   assert.equal(dollyTime(28.5, short), dollyTime(60.7, extended));
   assert.equal(scorePath(extended), '/film/in-motion.mp3');
-  assert.equal(scorePath(short), '/film/in-motion-short.mp3');
+  assert.equal(scorePath(short), '/film/handoff.m4a');
+});
+
+test('the homepage uses the handoff audio and the extended cut retains its original', () => {
+  const hash = (cut: typeof short | typeof extended) =>
+    createHash('sha256')
+      .update(readFileSync('public' + scorePath(cut)))
+      .digest('hex');
+  assert.equal(
+    hash(short),
+    'c5c42c2d7e8ce6ec36f4d02a971bfe2e1968469ce26a643c4fd54564bb7c8a0f',
+  );
+  assert.equal(
+    hash(extended),
+    'a69e3c9bac0636b1d866535f648e52b03aa7b49776ea261f026e8bef707e067a',
+  );
 });
