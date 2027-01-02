@@ -34,10 +34,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-node@v6
+        id: node
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: personal-website/package-lock.json
+          package-manager-cache: false
+      # Only reuse a clean install for the exact runtime and dependency inputs.
+      - uses: actions/cache@v5
+        id: packages
+        with:
+          path: personal-website/node_modules
+          key: modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('personal-website/package.json', 'personal-website/package-lock.json', 'personal-website/.npmrc') }}
+      - if: steps.packages.outputs.cache-hit != 'true'
+        run: npm ci --prefer-offline --no-audit --no-fund
       - uses: actions/cache@v5
         with:
           path: |
@@ -46,15 +54,16 @@ jobs:
           key: checks-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json', 'personal-website/eslint.config.mjs', 'personal-website/.prettierrc.json', 'personal-website/tsconfig.json') }}-${{ github.sha }}
           restore-keys: |
             checks-${{ runner.os }}-${{ hashFiles('personal-website/package-lock.json', 'personal-website/eslint.config.mjs', 'personal-website/.prettierrc.json', 'personal-website/tsconfig.json') }}-
-      - run: npm ci --prefer-offline --no-audit --no-fund
-      - run: npm test
-      - name: Lint and type-check
+      - name: Test, lint and type-check
         run: |
+          npm test &
+          tests_pid=$!
           npm run lint &
           lint_pid=$!
           npm run typecheck &
           types_pid=$!
           status=0
+          wait "$tests_pid" || status=1
           wait "$lint_pid" || status=1
           wait "$types_pid" || status=1
           exit "$status"
